@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Safety Maturity Level</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1F2F4D"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SML"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--m:#9B4F5A;--md:#7E3F49;--bg:#FAF6F5;--soft:#F3E5E6;--t:#3B2E30;--q:#806E71;--line:#EADDDE;
 --n:#1F2F4D;--n2:#2D4470;--nsoft:#E6EBF3;--Dasar:#B64040;--Reaktif:#C96F2D;--Terencana:#A8831B;--Proaktif:#6E9A3E;--Resilient:#2F7048}
@@ -70,6 +71,12 @@ body.mik .vo,body.mik .mic{box-shadow:0 0 0 3px #B6404033}
 .dgr{color:#B64040!important;border-color:#B64040!important}
 .pchip{display:inline-block;background:var(--nsoft);border-radius:99px;padding:1px 4px 1px 9px;margin:1px 2px;white-space:nowrap}
 .pchip .x{font:inherit;border:0;background:none;cursor:pointer;color:#B64040;font-size:16px;line-height:1;padding:0 4px}
+.vf2{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}.ksf{margin:18px 0 8px;justify-content:center}
+.vlink{font:inherit;font-size:12px;background:none;border:1px solid #ffffff55;color:#DCE4F2;border-radius:99px;padding:4px 11px;cursor:pointer}
+#login .vlink,.ksf .vlink{color:var(--n);border-color:var(--n2)}
+#dlg{position:fixed;inset:0;background:#0007;z-index:60;display:grid;place-items:center;padding:16px}
+.dbox{background:#fff;border-radius:14px;padding:20px;max-width:520px;width:100%;max-height:86vh;overflow:auto}
+.dbox ul{margin:4px 0 0;padding-left:20px}.rv{margin-bottom:10px}.okl{color:#2F7048;margin:3px 0}.nol{color:#A4551A;margin:3px 0}
 </style></head><body>
 
 <div id="login"><div class="card">
@@ -78,6 +85,7 @@ body.mik .vo,body.mik .mic{box-shadow:0 0 0 3px #B6404033}
     <label>Username<input id="lu" autocomplete="username" autocapitalize="none" required></label>
     <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
     <button class="btn">Masuk</button>
+    <div style="margin-top:10px"><div class="vf2"><button type="button" class="vlink verbtn"><span class="vernum"></span> · Riwayat versi</button><button type="button" class="vlink instbtn" hidden>Pasang aplikasi</button></div></div>
     <details id="apiBox"><summary>Pengaturan server</summary>
       <label style="margin-top:8px">URL Web App Apps Script<input id="api" placeholder="https://script.google.com/macros/s/.../exec"></label></details>
   </form>
@@ -87,7 +95,7 @@ body.mik .vo,body.mik .mic{box-shadow:0 0 0 3px #B6404033}
 <div class="app" id="app" hidden>
 <aside><div class="brand"><div class="logo">SML</div><div><b>Safety Maturity Level</b><span id="who"></span></div></div>
 <div class="pick"><label>Perusahaan<select id="co"></select></label><label>Jobsite<select id="js"></select></label><label>Periode<select id="pe"></select></label></div>
-<nav id="nav"></nav></aside>
+<nav id="nav"></nav><div class="vf2"><button type="button" class="vlink verbtn"><span class="vernum"></span> · Riwayat versi</button><button type="button" class="vlink instbtn" hidden>Pasang aplikasi</button></div></aside>
 <main>
 <header><div><h1 id="title"></h1><div class="sub" id="ctx"></div></div><div class="row"><span class="netpill chip"></span><div class="chip" id="status"></div></div></header>
 <div id="view"></div>
@@ -104,7 +112,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const badge=l=>`<span class="badge" style="background:var(--${l})">${l}</span>`;
 const f=x=>Number(x).toFixed(4);
 const store={get(s,k){try{return window[s].getItem(k)}catch(e){return null}},set(s,k,v){try{v==null?window[s].removeItem(k):window[s].setItem(k,v)}catch(e){}}};
-let token=store.get("sessionStorage","sml_token"), me=null, master=null, cos=[], sites=[], periods=[];
+let token=store.get("localStorage","sml_token"), me=null, master=null, cos=[], sites=[], periods=[];
 let co="", js="", pe="", page="dash", nilai={}, dirty={}, param="", busy=0, T;
 
 function toast(msg,err){const t=$("toast");t.textContent=msg;t.className=err?"err":"";t.hidden=false;clearTimeout(T);T=setTimeout(()=>t.hidden=true,4500)}
@@ -114,7 +122,7 @@ async function api(action,data={}){
   busy++;$("busy").hidden=false;
   try{
     let j;
-    try{j=await post({action,token,...data});setNet(true)}
+    try{j=await post({action,token,...data},RD.includes(action)?8000:20000);setNet(true)}
     catch(e){
       if(e.bad)throw new Error("Server Apps Script membalas dengan error, bukan data. Detail: "+e.info+". Buka Apps Script > Executions untuk melihat penyebabnya, dan pastikan sudah deploy versi terbaru (Who has access: Anyone).");
       setNet(false);
@@ -128,7 +136,7 @@ async function api(action,data={}){
   }finally{if(--busy<=0){busy=0;$("busy").hidden=true}}
 }
 const run=fn=>async(...a)=>{try{await fn(...a)}catch(e){toast(e.message,true)}};
-function keluar(){try{Object.keys(localStorage).filter(k=>k.startsWith("sml_c_")).forEach(k=>localStorage.removeItem(k))}catch(e){}token=null;store.set("sessionStorage","sml_token",null);dirty={};$("app").hidden=true;$("login").hidden=false}
+function keluar(){try{Object.keys(localStorage).filter(k=>k.startsWith("sml_c_")).forEach(k=>localStorage.removeItem(k))}catch(e){}token=null;store.set("localStorage","sml_token",null);dirty={};$("app").hidden=true;$("login").hidden=false}
 
 const su=()=>me.akses.some(a=>a.peran=="superadmin");
 const isAdmin=(c=co)=>su()||me.akses.some(a=>a.peran=="admin"&&a.perusahaan_id==c);
@@ -155,6 +163,7 @@ async function muat(){
   if(!ps.some(p=>p.id==pe)) pe=ps[0]?.id||"";
   const opt=(arr,sel,label)=>arr.length?arr.map(x=>`<option value="${esc(x.id)}" ${x.id==sel?"selected":""}>${esc(label(x))}</option>`).join(""):"<option value=''>Belum ada</option>";
   $("co").innerHTML=opt(cos,co,x=>x.nama);$("js").innerHTML=opt(ss,js,x=>x.nama);$("pe").innerHTML=opt(ps,pe,x=>x.tahun);
+  setTimeout(()=>{try{warm()}catch(e){}},300);
 }
 function lepas(){if(Object.keys(dirty).length&&!confirm("Ada nilai yang belum disimpan. Buang perubahan?"))return false;dirty={};return true}
 for(const k of ["co","js","pe"]) $(k).onchange=run(async e=>{
@@ -516,10 +525,12 @@ const KS=new URLSearchParams(location.search).get("k")||"";
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("Penyimpanan perangkat penuh",true)}};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2));
-async function post(body){
-  let r,tx;
-  try{r=await fetch(url(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});tx=await r.text()}
+async function post(body,ms){
+  if(!navigator.onLine){const x=new Error("net");x.net=true;throw x}
+  let r,tx;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||20000);
+  try{r=await fetch(url(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),signal:ctl.signal});tx=await r.text()}
   catch(e){const x=new Error("net");x.net=true;throw x}
+  finally{clearTimeout(tm)}
   try{return JSON.parse(tx)}
   catch(e){
     const m=/<title>([^<]*)<\/title>/i.exec(tx),x=new Error("bad");x.bad=true;
@@ -612,15 +623,26 @@ async function ksStart(){
   document.body.classList.add("ksmode");$("login").hidden=true;$("app").hidden=true;$("ks").hidden=false;
   if(new URLSearchParams(location.search).get("a"))store.set("localStorage","sml_api",new URLSearchParams(location.search).get("a"));
   $("ks").innerHTML='<div class="card">Memuat kuesioner...</div>';
-  try{
-    const j=await post({action:"ksInfo",token:KS});setNet(true);
-    if(!j.ok){$("ks").innerHTML=`<div class="card"><b>${esc(j.error)}</b></div>`;return}
-    kInfo=j.data;lsSet(kKey("i"),kInfo);
-  }catch(e){if(e.net)setNet(false);kInfo=lsGet(kKey("i"))}
+  const siap=()=>{
+    const by={};kInfo.items.forEach(i=>(by[i.parameter]=by[i.parameter]||[]).push(i));
+    kInfo.pg=kInfo.parameter.filter(p=>by[p.kode]).map(p=>({...p,items:by[p.kode]}));
+  };
+  kInfo=lsGet(kKey("i"));
+  if(kInfo){ // tampil langsung dari perangkat, segarkan di latar belakang
+    siap();
+    post({action:"ksInfo",token:KS},8000).then(j=>{setNet(true);
+      if(j.ok){kInfo=j.data;lsSet(kKey("i"),kInfo);siap();if(kS.step==-1)ksDraw()}
+      else if(kS.step==-1){$("ks").innerHTML=`<div class="card"><b>${esc(j.error)}</b></div>`}
+    }).catch(e=>{if(e.net)setNet(false)});
+  }else{
+    try{
+      const j=await post({action:"ksInfo",token:KS},10000);setNet(true);
+      if(!j.ok){$("ks").innerHTML=`<div class="card"><b>${esc(j.error)}</b></div>`;return}
+      kInfo=j.data;lsSet(kKey("i"),kInfo);siap();
+    }catch(e){if(e.net)setNet(false)}
+  }
   if(!kInfo){$("ks").innerHTML='<div class="card"><b>Kuesioner belum bisa dibuka.</b><p class="sub">Buka link ini sekali saat ada internet agar pertanyaan tersimpan di perangkat, setelah itu bisa diisi offline.</p></div>';return}
-  const by={};kInfo.items.forEach(i=>(by[i.parameter]=by[i.parameter]||[]).push(i));
-  kInfo.pg=kInfo.parameter.filter(p=>by[p.kode]).map(p=>({...p,items:by[p.kode]}));
-  kS=lsGet(kKey("d"))||kS;if(kS.step>kInfo.pg.length)kS={level:"",jawaban:{},step:-1};
+  kS=lsGet(kKey("d"))||kS;if(kS.step>kInfo.pg.length+1)kS={level:"",jawaban:{},step:-1};
   ksDraw();ksSync();
 }
 function ksDraw(){
@@ -634,7 +656,7 @@ function ksDraw(){
     <div class="row"><button class="btn o" id="kb">Kembali</button><button class="btn" id="kn">${s==P.length-1?"Periksa jawaban":"Lanjut"}</button></div>`}
   else if(s==P.length)body=`<div class="card"><b>Siap dikirim</b><p>Anda menjawab <b>${n}</b> dari ${tot} pertanyaan.</p>${n<tot?'<p class="sub">Pertanyaan yang kosong tidak dihitung. Anda bisa kembali untuk melengkapinya.</p>':""}<div class="row"><button class="btn o" id="kb">Kembali</button><button class="btn" id="ksend" ${n?"":"disabled"}>Kirim jawaban</button></div></div>`
   else{body=`<div class="card" id="kdone"></div>`}
-  $("ks").innerHTML=head+body;netPill();
+  $("ks").innerHTML=head+body+'<div class="vf2 ksf"><button type="button" class="vlink verbtn"><span class="vernum"></span> · Status offline</button><button type="button" class="vlink instbtn" hidden>Pasang aplikasi</button></div>';document.querySelectorAll(".vernum").forEach(e=>e.textContent="v"+VERSI);updInst();netPill();
   if(s>P.length)ksDone();
   const go=x=>{kS.step=x;ksSave();ksDraw();scrollTo(0,0)};
   if($("kgo"))$("kgo").onclick=()=>{const v=$("kl").value;if(!v){toast("Pilih jabatan dulu",true);return}kS.level=v;go(0)};
@@ -651,7 +673,6 @@ function ksDone(){
   e.innerHTML=`<h2 style="margin-top:0">Terima kasih!</h2><p>${q?(online?"Jawaban Anda sedang dikirim...":"Jawaban Anda tersimpan di perangkat ini dan akan terkirim otomatis begitu ada internet. Jangan hapus data browser sebelum terkirim."):"Jawaban Anda sudah terkirim."}</p><div class="row"><button class="btn" id="kagain">Isi untuk responden berikutnya</button></div>`;
   $("kagain").onclick=()=>{kS={level:"",jawaban:{},step:-1};ksSave();ksDraw()};
 }
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 /* ===================== INPUT SUARA (atau ketik manual) ===================== */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -765,6 +786,75 @@ function initSuara(){
 const voBtn=()=>`<button type="button" class="vo" title="Pilih dengan suara: sebut angka 1 sampai 5" aria-label="Pilih dengan suara">${micSvg()}<span>Suara</span></button>`;
 initSuara();
 
+/* ===================== VERSI, PASANG APLIKASI, STATUS OFFLINE ===================== */
+const VERSI="1.8.0";
+const RIWAYAT=[
+ ["1.8.0","19 Des 2026",["Versi aplikasi dan riwayat perubahan ditampilkan","Bisa dipasang di HP Android dan iPhone (tombol Pasang aplikasi)","Mode offline otomatis: aplikasi dan kuesioner dibuka langsung dari perangkat, tanpa menunggu internet","Login bertahan di perangkat sehingga penilai bisa lanjut bekerja saat offline"]],
+ ["1.7.0","19 Des 2026",["Menu Hapus untuk perusahaan, jobsite, periode, dan user"]],
+ ["1.6.0","18 Des 2026",["Input suara atau ketik manual di semua isian","Kalkulator Sampel dihapus (sudah ada Slovin otomatis di Laporan)","Pesan error server lebih jelas"]],
+ ["1.5.0","18 Des 2026",["Kuesioner responden dengan link tanpa login","Nilai KS otomatis masuk Form Penilaian","Mode offline dengan antrean sinkronisasi"]],
+ ["1.4.0","18 Des 2026",["Kolom Ideal (Slovin) otomatis di bagian Sampling"]],
+ ["1.3.0","18 Des 2026",["Unduh rekap Excel"]],
+ ["1.2.0","18 Des 2026",["Tema maroon dan biru donker"]],
+ ["1.1.0","18 Des 2026",["Menu Laporan: cover, lembar pengesahan, tim penilai, unduh Word"]],
+ ["1.0.0","",["Versi awal: penilaian 24 parameter, rekapitulasi, program perbaikan, multi perusahaan dan jobsite"]]
+];
+function dlg(html){
+  let d=$("dlg");if(!d){d=document.createElement("div");d.id="dlg";document.body.appendChild(d)}
+  d.innerHTML=`<div class="dbox" role="dialog" aria-modal="true">${html}<div class="row" style="margin-top:14px"><button class="btn" id="dx2">Tutup</button></div></div>`;
+  d.hidden=false;$("dx2").onclick=()=>d.hidden=true;d.onclick=e=>{if(e.target==d)d.hidden=true};
+}
+async function statusOffline(){
+  const ok=[],no=[];
+  if(!("serviceWorker" in navigator)||!location.protocol.startsWith("http")){no.push("Browser ini tidak mendukung mode offline, atau aplikasi tidak dibuka lewat https")}
+  else{
+    const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
+    let cached=false;try{cached=(await caches.keys()).some(k=>k.startsWith("sml-"))&&!!(await caches.match("index.html",{ignoreSearch:true}))}catch(e){}
+    if(reg&&cached)ok.push("Aplikasi tersimpan di perangkat dan bisa dibuka tanpa internet");
+    else no.push("Aplikasi belum tersimpan di perangkat. Pastikan file sw.js sudah diunggah di folder yang sama dengan index.html, lalu buka aplikasi sekali saat online dan muat ulang");
+  }
+  if(KS){lsGet(kKey("i"))?ok.push("Pertanyaan kuesioner sudah tersimpan"):no.push("Pertanyaan kuesioner belum tersimpan (buka link sekali saat online)")}
+  else{lsGet("sml_c_getMaster|{}")?ok.push("Data master dan penilaian terakhir sudah tersimpan"):no.push("Data penilaian belum tersimpan di perangkat. Login dan buka Form Penilaian sekali saat online")}
+  return {ok,no};
+}
+async function bukaVersi(){
+  const s=await statusOffline();
+  dlg(`<h2 style="margin:0 0 4px;color:var(--n)">Safety Maturity Level</h2><div class="sub">Versi <b>${VERSI}</b></div>
+  <div class="sec" style="margin-top:14px">Status mode offline</div>
+  ${s.ok.map(x=>`<div class="okl">✓ ${esc(x)}</div>`).join("")}${s.no.map(x=>`<div class="nol">! ${esc(x)}</div>`).join("")}
+  <div class="sec">Riwayat versi</div>${RIWAYAT.map(r=>`<div class="rv"><b>v${r[0]}</b> <span class="sub">${esc(r[1])}</span><ul>${r[2].map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}`);
+}
+let dip=null;
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1);
+function updInst(){document.querySelectorAll(".instbtn").forEach(b=>b.hidden=standalone())}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;updInst()});
+addEventListener("appinstalled",()=>{dip=null;updInst();toast("Aplikasi terpasang di HP Anda")});
+async function pasang(){
+  if(dip){dip.prompt();try{await dip.userChoice}catch(e){}dip=null;return}
+  dlg(isIOS?`<h3 style="margin-top:0">Pasang di iPhone / iPad</h3><ol><li>Buka aplikasi ini di <b>Safari</b> (bukan Chrome).</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li></ol><p class="sub">Setelah terpasang, buka dari ikon SML di layar utama. Buka sekali saat online agar siap dipakai offline.</p>`
+   :`<h3 style="margin-top:0">Pasang di HP Android</h3><ol><li>Buka aplikasi ini di <b>Chrome</b>.</li><li>Ketuk menu <b>⋮</b> di kanan atas.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li></ol><p class="sub">Setelah terpasang, buka dari ikon SML di layar utama. Buka sekali saat online agar siap dipakai offline.</p>`);
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest(".instbtn"))pasang();
+  if(e.target.closest(".verbtn"))bukaVersi();
+});
+document.querySelectorAll(".vernum").forEach(e=>e.textContent="v"+VERSI);
+updInst();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(r=>{setInterval(()=>r.update().catch(()=>{}),3600e3)}).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had){toast("Versi baru aplikasi sudah terpasang. Muat ulang halaman untuk memakainya.")}});
+}
+const warm_={k:"",t:0};
+async function warm(){
+  if(KS||!token||!online||!pe)return;
+  const k=pe+"|"+co;if(warm_.k==k&&Date.now()-warm_.t<60000)return;warm_.k=k;warm_.t=Date.now();
+  for(const [a,d] of [["getMaster",{}],["getNilai",{periode_id:pe}],["getRekap",{periode_id:pe}],["getProgram",{periode_id:pe}],["getLaporan",{periode_id:pe}]]){
+    try{const j=await post({token,action:a,...d},8000);if(j.ok)lsSet(ckey(a,d),j.data)}catch(e){break}
+  }
+}
+
 function val(k,m,field){const key=k+"|"+m;return (dirty[key]||nilai[key]||{})[field]??""}
 function set(k,m,field,v){const key=k+"|"+m;dirty[key]=dirty[key]||{kode_item:k,metode:m,nilai:val(k,m,"nilai")};dirty[key][field]=v;const s=$("save");if(s){s.disabled=false;s.textContent="Simpan ("+Object.keys(dirty).length+")"}}
 function drawForm(){
@@ -792,7 +882,7 @@ $("fLogin").onsubmit=run(async e=>{
   if(!API_URL)store.set("localStorage","sml_api",$("api").value.trim());
   token=null;
   const r=await api("login",{username:$("lu").value,password:$("lp").value});
-  token=r.token;store.set("sessionStorage","sml_token",token);$("lp").value="";
+  token=r.token;store.set("localStorage","sml_token",token);$("lp").value="";
   await masuk();
 });
 if(KS)ksStart();else{if(token)run(masuk)();adminSync()}
