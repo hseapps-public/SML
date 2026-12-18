@@ -242,7 +242,7 @@ V.lap=async function(){
   const sah=PERAN_SAH.map((p,i)=>d.pengesahan[i]||{peran:p,nama:"",jabatan:"",tanggal:""});
   const timRow=(x)=>`<tr><td><input name="nama" value="${esc(x.nama)}" ${dis} placeholder="Nama lengkap"></td><td><input name="peran" list="dlPeran" value="${esc(x.peran)}" ${dis}></td><td><input name="no_reg" value="${esc(x.no_reg)}" ${dis} placeholder="Opsional"></td><td>${edit?'<button type="button" class="btn o" data-del>Hapus</button>':""}</td></tr>`;
   view(`<datalist id="dlPeran">${PERAN_TIM.map(x=>`<option value="${x}">`).join("")}</datalist>
-  <div class="card"><b>Unduh laporan</b><p class="sub">Laporan Word berisi cover, lembar pengesahan, tim penilai, sampling, nilai per metode, grafik, ringkasan hasil, dan program perbaikan. Isi data di bawah lebih dulu agar laporan lengkap.</p><div class="row"><button class="btn" id="dl">Unduh laporan (Word)</button></div></div>
+  <div class="card"><b>Unduh laporan</b><p class="sub">Laporan Word berisi cover, lembar pengesahan, tim penilai, sampling, nilai per metode, grafik, ringkasan hasil, dan program perbaikan. Isi data di bawah lebih dulu agar laporan lengkap.</p><div class="row"><button class="btn" id="dl">Unduh laporan (Word)</button><button class="btn o" id="dx">Unduh rekap (Excel)</button></div></div>
   <form id="fL">
   <div class="card form"><b>Pelaksanaan assessment</b><label>Tanggal mulai<input type="date" name="mulai" value="${esc(d.mulai)}" ${dis}></label><label>Tanggal selesai<input type="date" name="selesai" value="${esc(d.selesai)}" ${dis}></label></div>
   <div class="card tw"><b>Tim penilai (orang yang melakukan assessment)</b><table style="min-width:640px"><thead><tr><th>Nama</th><th>Peran</th><th>No. registrasi auditor SMKP</th><th></th></tr></thead><tbody id="tim">${tim.map(timRow).join("")}</tbody></table>${edit?'<div class="row" style="margin-top:8px"><button type="button" class="btn o" id="addTim">Tambah orang</button></div>':""}</div>
@@ -263,6 +263,7 @@ V.lap=async function(){
     $("addTim").onclick=()=>{$("tim").insertAdjacentHTML("beforeend",timRow({nama:"",peran:"Anggota",no_reg:""}));bindDel()};
     $("fL").onsubmit=run(async e=>{e.preventDefault();await api("saveLaporan",{periode_id:pe,data:baca()});toast("Data laporan tersimpan")});
   }else $("fL").onsubmit=e=>e.preventDefault();
+  $("dx").onclick=run(async()=>{await unduhExcel()});
   $("dl").onclick=run(async()=>{
     let data=baca();
     if(edit){await api("saveLaporan",{periode_id:pe,data});}
@@ -273,7 +274,7 @@ V.lap=async function(){
 /* ---------- zip (store) ---------- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
-function zip(files){
+function zip(files,mime){
   const enc=new TextEncoder(),parts=[],cen=[];let off=0;
   const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
   for(const [name,data] of files){
@@ -285,7 +286,7 @@ function zip(files){
   }
   const cs=cen.reduce((a,x)=>a+x.length,0);
   const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
-  return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  return new Blob([...parts,...cen,end],{type:mime||"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
 }
 
 /* ---------- OOXML helpers ---------- */
@@ -327,6 +328,52 @@ async function grafikPNG(params){
   return {bytes:new Uint8Array(await blob.arrayBuffer()),ratio:H/W};
 }
 
+
+/* ---------- Excel sederhana ---------- */
+async function unduhExcel(){
+  const [h,nl,pr]=await Promise.all([api("getRekap",{periode_id:pe}),api("getNilai",{periode_id:pe}),api("getProgram",{periode_id:pe})]);
+  const c=cos.find(x=>x.id==co),s=sites.find(x=>x.id==js),tahun=per().tahun;
+  const mi=Object.fromEntries(master.item.map(i=>[i.kode,i]));
+  const pn=Object.fromEntries(master.parameter.map(p=>[p.kode,p.nama]));
+  const col=n=>{let s="";n++;while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};
+  // sel: teks, {n:angka,s:gaya}, atau {t:teks,s:gaya}; gaya 1=header 2=persen 3=desimal 4=judul 5=tebal
+  const cell=(v,r,ci)=>{
+    if(v===null||v===undefined||v==="")return "";
+    const ref=col(ci)+(r+1);let st=0,val=v;
+    if(typeof v=="object"){st=v.s||0;val=v.n!==undefined?v.n:v.t}
+    else if(typeof v=="number")st=0;
+    return typeof val=="number"?`<c r="${ref}" s="${st}"><v>${val}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${X(val)}</t></is></c>`;
+  };
+  const sheet=(rows,w,freeze)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0">${freeze?`<pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/>`:""}</sheetView></sheetViews><cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>cell(v,ri,ci)).join("")}</row>`).join("")}</sheetData></worksheet>`;
+  const H=a=>a.map(t=>({t,s:1}));
+  const pc=v=>({n:v,s:2}),dc=v=>({n:v,s:3});
+  const ring=[
+    [{t:"Rekap Safety Maturity Level",s:4}],[],
+    [{t:"Perusahaan",s:5},c?.nama],[{t:"Jobsite",s:5},s?.nama],[{t:"Tahun",s:5},String(tahun)],[{t:"Status periode",s:5},per().status],[],
+    [{t:"Nilai total",s:5},dc(h.total)],[{t:"Tingkat kematangan",s:5},{t:h.level,s:5}],
+    ...(h.belum_dinilai.length?[[{t:"Catatan",s:5},h.belum_dinilai.length+" nilai belum diisi dan dihitung 0 (hasil sementara)"]]:[]),[],
+    H(["Indikator","Nama","Nilai","Tingkat"]),
+    ...h.indikator.map(d=>[d.kode,d.nama,dc(d.nilai),d.level])];
+  const par=[H(["Kode","Parameter","Bobot","Nilai","Keterpenuhan"]),...h.parameter.map(p=>[p.kode,p.nama,dc(p.bobot),dc(p.nilai),pc(p.bobot?p.nilai/p.bobot:0)])];
+  const itm=[H(["Kode item","Parameter","Item pengukuran","Capaian","Level"]),...h.item.map(i=>[i.kode,pn[mi[i.kode]?.parameter]||"",mi[i.kode]?.nama||"",i.na?"":pc(i.capaian),i.na?"N/A":i.level])];
+  const det=[H(["Kode item","Item pengukuran","Metode","Nilai (1-5)","Catatan","Link bukti"]),...nl.filter(r=>r.metode!="*"&&r.nilai!=="").map(r=>[r.kode_item,mi[r.kode_item]?.nama||"",r.metode,{n:+r.nilai},r.catatan,r.link_bukti])];
+  const prg=[H(["Kode item","Item pengukuran","Rencana perbaikan","PIC","Target","Status"]),...pr.filter(x=>x.rencana).map(x=>[x.kode_item,mi[x.kode_item]?.nama||"",x.rencana,x.pic,x.target,x.status])];
+  const sheets=[["Ringkasan",ring,[22,44,12,14],0],["Parameter",par,[8,56,10,10,14],1],["Item",itm,[10,36,70,11,12],1],["Nilai per metode",det,[10,60,9,11,40,30],1],["Program perbaikan",prg,[10,50,44,14,12,10],1]];
+  const R='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const styles=`${R}<styleSheet xmlns="${ns}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0000"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF1F2F4D"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF7E3F49"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`;
+  const files=[
+   ["[Content_Types].xml",`${R}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+   ["_rels/.rels",`${R}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+   ["xl/workbook.xml",`${R}<workbook xmlns="${ns}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${X(s[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
+   ["xl/_rels/workbook.xml.rels",`${R}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+   ["xl/styles.xml",styles],
+   ...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(s[1],s[2],s[3])])];
+  const blob=zip(files,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=("Rekap SML "+(c?.nama||"")+" "+(s?.nama||"")+" "+tahun+".xlsx").replace(/[^\p{L}\p{N} ._-]/gu,"");
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("Rekap Excel diunduh");
+}
 /* ---------- susun & unduh ---------- */
 async function unduhWord(lap){
   const [h,nl,pr]=await Promise.all([api("getRekap",{periode_id:pe}),api("getNilai",{periode_id:pe}),api("getProgram",{periode_id:pe})]);
