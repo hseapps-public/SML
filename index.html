@@ -247,7 +247,7 @@ V.lap=async function(){
   <div class="card form"><b>Pelaksanaan assessment</b><label>Tanggal mulai<input type="date" name="mulai" value="${esc(d.mulai)}" ${dis}></label><label>Tanggal selesai<input type="date" name="selesai" value="${esc(d.selesai)}" ${dis}></label></div>
   <div class="card tw"><b>Tim penilai (orang yang melakukan assessment)</b><table style="min-width:640px"><thead><tr><th>Nama</th><th>Peran</th><th>No. registrasi auditor SMKP</th><th></th></tr></thead><tbody id="tim">${tim.map(timRow).join("")}</tbody></table>${edit?'<div class="row" style="margin-top:8px"><button type="button" class="btn o" id="addTim">Tambah orang</button></div>':""}</div>
   <div class="card tw"><b>Lembar pengesahan</b><table style="min-width:640px"><thead><tr><th>Peran</th><th>Nama</th><th>Jabatan</th><th>Tanggal</th></tr></thead><tbody id="sah">${sah.map((x,i)=>`<tr data-i="${i}"><td><input name="peran" value="${esc(x.peran)}" ${dis}></td><td><input name="nama" value="${esc(x.nama)}" ${dis}></td><td><input name="jabatan" value="${esc(x.jabatan)}" ${dis}></td><td><input name="tanggal" type="date" value="${esc(x.tanggal)}" ${dis}></td></tr>`).join("")}</tbody></table></div>
-  <div class="card tw"><b>Sampling</b><p class="sub">Jumlah populasi dan responden yang berhasil dikumpulkan per level jabatan. Sampel minimal dihitung dengan rumus Slovin.</p><table style="min-width:480px"><thead><tr><th>Level</th><th class="n">Populasi</th><th class="n">Terkumpul</th></tr></thead><tbody>${[["top","Top management"],["middle","Middle management"],["crew","Crew / pekerja"]].map(([k,n])=>`<tr><td>${n}</td><td class="n"><input type="number" min="0" name="pop_${k}" value="${esc(g(k).pop)}" ${dis}></td><td class="n"><input type="number" min="0" name="got_${k}" value="${esc(g(k).got)}" ${dis}></td></tr>`).join("")}</tbody></table><label style="display:block;margin-top:8px">Margin of error<input type="number" step="0.01" min="0.01" max="0.5" name="moe" value="${esc(sp.moe||0.05)}" ${dis} style="width:100px"></label></div>
+  <div class="card tw"><b>Sampling</b><p class="sub">Isi populasi dan margin of error, maka jumlah ideal sampel dihitung otomatis dengan rumus Slovin. Isi responden yang terkumpul sebagai pembanding.</p><table style="min-width:640px"><thead><tr><th>Level</th><th class="n">Populasi</th><th class="n">Ideal (Slovin)</th><th class="n">Terkumpul</th><th class="n">Kekurangan</th><th class="n">Pemenuhan</th></tr></thead><tbody>${[["top","Top management"],["middle","Middle management"],["crew","Crew / pekerja"]].map(([k,n])=>`<tr data-sk="${k}"><td>${n}</td><td class="n"><input type="number" min="0" name="pop_${k}" value="${esc(g(k).pop)}" ${dis}></td><td class="n"><b data-r="ideal">-</b></td><td class="n"><input type="number" min="0" name="got_${k}" value="${esc(g(k).got)}" ${dis}></td><td class="n" data-r="kurang">-</td><td class="n" data-r="pct">-</td></tr>`).join("")}<tr><td><b>Total</b></td><td class="n" data-t="pop">-</td><td class="n"><b data-t="ideal">-</b></td><td class="n" data-t="got">-</td><td class="n" data-t="kurang">-</td><td class="n" data-t="pct">-</td></tr></tbody></table><label style="display:block;margin-top:8px">Margin of error<input type="number" step="0.01" min="0.01" max="0.5" name="moe" value="${esc(sp.moe||0.05)}" ${dis} style="width:100px"></label><p class="sub">Ideal = N / (1 + N × e²), dibulatkan ke atas. Isi "Terkumpul" mendekati angka ideal.</p></div>
   ${edit?'<button class="btn" id="svL">Simpan data laporan</button>':'<span class="sub">Anda hanya dapat melihat data laporan</span>'}</form>`);
   const baca=()=>{
     const F=$("fL"),v=n=>F.elements[n].value;
@@ -257,6 +257,19 @@ V.lap=async function(){
       pengesahan:rows("#sah"),
       sampling:{top:{pop:n(v("pop_top")),got:n(v("got_top"))},middle:{pop:n(v("pop_middle")),got:n(v("got_middle"))},crew:{pop:n(v("pop_crew")),got:n(v("got_crew"))},moe:+v("moe")||0.05}};
   };
+  const hitung=()=>{
+    const F=$("fL"),e=+F.elements.moe.value||0.05,T={pop:0,ideal:0,got:0,kurang:0};
+    ["top","middle","crew"].forEach(k=>{
+      const tr=F.querySelector(`tr[data-sk=${k}]`),N=Math.max(0,Math.floor(+F.elements["pop_"+k].value||0)),got=Math.max(0,Math.floor(+F.elements["got_"+k].value||0));
+      const ideal=N?Math.ceil(N/(1+N*e*e)):0,kur=Math.max(0,ideal-got);
+      tr.querySelector("[data-r=ideal]").textContent=ideal;tr.querySelector("[data-r=kurang]").textContent=kur;
+      const c=tr.querySelector("[data-r=pct]");c.textContent=ideal?Math.round(got/ideal*100)+"%":"-";c.style.color=ideal&&got<ideal?"var(--Dasar)":"var(--Resilient)";
+      T.pop+=N;T.ideal+=ideal;T.got+=got;T.kurang+=kur;
+    });
+    const q=(n,v)=>F.querySelector(`[data-t=${n}]`).textContent=v;
+    q("pop",T.pop);q("ideal",T.ideal);q("got",T.got);q("kurang",T.kurang);q("pct",T.ideal?Math.round(T.got/T.ideal*100)+"%":"-");
+  };
+  $("fL").addEventListener("input",hitung);hitung();
   const bindDel=()=>$("tim").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if($("tim").rows.length>1)b.closest("tr").remove()});
   bindDel();
   if(edit){
