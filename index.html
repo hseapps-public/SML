@@ -54,6 +54,13 @@ details summary{cursor:pointer;font-size:12px;color:var(--q)}
 #toast.err{background:var(--Dasar)}
 #busy{position:fixed;inset:0;background:#fff8;display:grid;place-items:center;z-index:8;font-weight:600;color:var(--md)}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}aside{padding:14px}.brand{margin-bottom:12px}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap}main{padding:18px 16px}.rub{grid-template-columns:minmax(0,1fr)}}
+.netpill{font-weight:600}.netpill.on{background:#E3F1E7;color:#2F7048}.netpill.off{background:#FBE9D9;color:#A4551A}
+.ks{max-width:760px;margin:0 auto;padding:16px}.ksmode{background:var(--bg)}
+.kh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.kh .brand{margin:0;color:var(--n)}.kh .brand span{display:block;font-size:12px;color:var(--q)}
+.kp h2{font-size:18px;margin:6px 0 12px;color:var(--n)}
+.opt{font:inherit;display:block;width:100%;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:8px;line-height:1.45;color:var(--t)}
+.opt.on{background:var(--n);color:#fff;border-color:var(--n)}
+.ks .row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 </style></head><body>
 
 <div id="login"><div class="card">
@@ -67,12 +74,13 @@ details summary{cursor:pointer;font-size:12px;color:var(--q)}
   </form>
 </div></div>
 
+<div id="ks" class="ks" hidden></div>
 <div class="app" id="app" hidden>
 <aside><div class="brand"><div class="logo">SML</div><div><b>Safety Maturity Level</b><span id="who"></span></div></div>
 <div class="pick"><label>Perusahaan<select id="co"></select></label><label>Jobsite<select id="js"></select></label><label>Periode<select id="pe"></select></label></div>
 <nav id="nav"></nav></aside>
 <main>
-<header><div><h1 id="title"></h1><div class="sub" id="ctx"></div></div><div class="chip" id="status"></div></header>
+<header><div><h1 id="title"></h1><div class="sub" id="ctx"></div></div><div class="row"><span class="netpill chip"></span><div class="chip" id="status"></div></div></header>
 <div id="view"></div>
 </main></div>
 <div id="busy" hidden>Memuat...</div><div id="toast" hidden></div>
@@ -96,24 +104,31 @@ async function api(action,data={}){
   if(!url()) throw new Error("URL server belum diisi (Pengaturan server)");
   busy++;$("busy").hidden=false;
   try{
-    let r,j;
-    try{r=await fetch(url(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token,...data})});j=await r.json()}
-    catch(e){throw new Error("Tidak bisa terhubung ke server. Cek URL /exec dan pengaturan deploy (Who has access: Anyone).")}
+    let j;
+    try{j=await post({action,token,...data});setNet(true)}
+    catch(e){
+      setNet(false);
+      if(QA.includes(action)){const q=lsGet("sml_aq")||[];q.push({action,...data});lsSet("sml_aq",q);netPill();return {antri:true}}
+      if(RD.includes(action)){const c=cacheGet(action,data);if(c!==undefined)return c}
+      throw new Error("Tidak bisa terhubung ke server. Cek internet, URL /exec, dan pengaturan deploy (Who has access: Anyone).")
+    }
     if(!j.ok){if(/Sesi habis/.test(j.error))keluar();throw new Error(j.error)}
+    if(RD.includes(action))lsSet(ckey(action,data),j.data);
     return j.data;
   }finally{if(--busy<=0){busy=0;$("busy").hidden=true}}
 }
 const run=fn=>async(...a)=>{try{await fn(...a)}catch(e){toast(e.message,true)}};
-function keluar(){token=null;store.set("sessionStorage","sml_token",null);dirty={};$("app").hidden=true;$("login").hidden=false}
+function keluar(){try{Object.keys(localStorage).filter(k=>k.startsWith("sml_c_")).forEach(k=>localStorage.removeItem(k))}catch(e){}token=null;store.set("sessionStorage","sml_token",null);dirty={};$("app").hidden=true;$("login").hidden=false}
 
 const su=()=>me.akses.some(a=>a.peran=="superadmin");
 const isAdmin=(c=co)=>su()||me.akses.some(a=>a.peran=="admin"&&a.perusahaan_id==c);
 const has=p=>su()||me.akses.some(a=>a.peran==p&&a.perusahaan_id==co&&a.jobsite_id==js);
 const per=()=>periods.find(p=>p.id==pe);
 const canScore=()=>per()&&per().status=="terbuka"&&has("penilai");
-const PAGES=[["site","Perusahaan & Jobsite"],["dash","Dashboard"],["form","Form Penilaian"],["rekap","Rekapitulasi"],["prog","Program Perbaikan"],["lap","Laporan"],["slovin","Kalkulator Sampel"],["users","Kelola User"],["akun","Akun Saya"]];
+const PAGES=[["site","Perusahaan & Jobsite"],["dash","Dashboard"],["form","Form Penilaian"],["rekap","Rekapitulasi"],["prog","Program Perbaikan"],["ks","Kuesioner"],["lap","Laporan"],["slovin","Kalkulator Sampel"],["users","Kelola User"],["akun","Akun Saya"]];
 
 async function masuk(){
+  await adminSync();
   me=await api("me");
   master=await api("getMaster");
   param=master.parameter[0].kode;
@@ -478,6 +493,142 @@ async function unduhWord(lap){
   toast("Laporan Word diunduh");
 }
 
+/* ===================== KUESIONER RESPONDEN + MODE OFFLINE ===================== */
+const KS=new URLSearchParams(location.search).get("k")||"";
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("Penyimpanan perangkat penuh",true)}};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2));
+async function post(body){
+  const r=await fetch(url(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
+  return await r.json();
+}
+let online=navigator.onLine;
+function netPill(){
+  const q=KS?(lsGet("sml_ksq_"+KS)||[]).length:(lsGet("sml_aq")||[]).length;
+  document.querySelectorAll(".netpill").forEach(e=>{e.className="chip netpill "+(online?"on":"off");e.textContent=(online?"Online":"Offline")+(q?" · "+q+" menunggu sinkron":"")});
+}
+function setNet(v){online=v;netPill()}
+window.addEventListener("online",()=>{setNet(true);KS?ksSync():adminSync()});
+window.addEventListener("offline",()=>setNet(false));
+
+/* ---------- mode offline untuk aplikasi penilai ---------- */
+const QA=["saveNilai","saveProgram","saveLaporan"];
+const RD=["me","getMaster","listPerusahaan","listJobsite","listPeriode","getNilai","getRekap","getProgram","getLaporan","ksLink","ksStat"];
+const ckey=(a,d)=>"sml_c_"+a+"|"+JSON.stringify(d);
+function cacheGet(a,d){
+  const c=lsGet(ckey(a,d));if(c===null)return undefined;
+  if(a=="getNilai"){ // tumpuk perubahan yang masih antre
+    const m=Object.fromEntries(c.map(r=>[r.kode_item+"|"+r.metode,r]));
+    (lsGet("sml_aq")||[]).filter(x=>x.action=="saveNilai"&&x.periode_id==d.periode_id).forEach(x=>x.data.forEach(v=>{const k=v.kode_item+"|"+v.metode;m[k]={...(m[k]||{periode_id:d.periode_id}),...v}}));
+    return Object.values(m);
+  }
+  return c;
+}
+async function adminSync(){
+  if(KS||!token||!url()||adminSync.b)return;
+  adminSync.b=1;
+  try{
+    let q=lsGet("sml_aq")||[];
+    while(q.length){
+      let j;
+      try{j=await post({token,...q[0]})}catch(e){setNet(false);break}
+      setNet(true);
+      if(!j.ok&&/Sesi habis/.test(j.error))break;
+      if(!j.ok)toast("Perubahan offline ditolak: "+j.error,true);
+      q=q.slice(1);lsSet("sml_aq",q);netPill();
+      if(j.ok&&!q.length)toast("Data offline sudah tersinkron");
+    }
+  }finally{adminSync.b=0;netPill()}
+}
+setInterval(()=>{if((lsGet("sml_aq")||[]).length)adminSync()},20000);
+
+/* ---------- halaman admin: link kuesioner ---------- */
+V.ks=async function(){
+  if(perluPeriode())return; view("");
+  const [k,st]=await Promise.all([api("ksLink",{periode_id:pe}),api("ksStat",{periode_id:pe})]); if(page!="ks")return;
+  const link=location.origin+location.pathname+"?k="+k.token+"&a="+encodeURIComponent(url());
+  const edit=isAdmin()||has("penilai")||has("approver");
+  view(`<div class="card"><b>Link kuesioner untuk responden</b><p class="sub">Bagikan link ini lewat WhatsApp atau QR. Responden tidak perlu login. Jawaban otomatis menjadi nilai metode KS di Form Penilaian (rata-rata semua responden, dibulatkan). Responden bisa mengisi saat offline, jawaban terkirim sendiri begitu ada internet.</p>
+  <input id="lk" readonly value="${esc(link)}" style="width:100%"><div class="row" style="margin-top:8px"><button class="btn" id="cp">Salin link</button><a class="btn o" style="text-decoration:none" href="${esc(link)}" target="_blank" rel="noopener">Buka kuesioner</a>${edit?`<button class="btn o" id="tg">${k.aktif?"Tutup kuesioner":"Buka kembali kuesioner"}</button>`:""}</div>
+  <p class="sub">Status: <b>${k.aktif?"Dibuka":"Ditutup"}</b>${per().status=="terkunci"?" · periode terkunci, jawaban baru ditolak":""}</p></div>
+  <div class="card tw"><b>Responden yang sudah mengisi</b><table style="min-width:420px;margin-top:8px"><thead><tr><th>Level</th><th class="n">Jumlah</th></tr></thead><tbody><tr><td>Top management</td><td class="n">${st.top}</td></tr><tr><td>Middle management</td><td class="n">${st.middle}</td></tr><tr><td>Crew / pekerja</td><td class="n">${st.crew}</td></tr><tr><td><b>Total</b></td><td class="n"><b>${st.total}</b></td></tr></tbody></table>${edit?'<div class="row" style="margin-top:10px"><button class="btn o" id="pk">Pakai jumlah ini untuk kolom Terkumpul di Laporan</button></div>':""}</div>`);
+  $("cp").onclick=run(async()=>{try{await navigator.clipboard.writeText(link)}catch(e){$("lk").select();document.execCommand("copy")}toast("Link disalin")});
+  if(edit){
+    $("tg").onclick=run(async()=>{await api("ksAktif",{periode_id:pe,aktif:!k.aktif});go("ks")});
+    $("pk").onclick=run(async()=>{
+      const d=await api("getLaporan",{periode_id:pe}),sp=d.sampling||{moe:0.05};
+      for(const l of ["top","middle","crew"])sp[l]={pop:(sp[l]||{}).pop||0,got:st[l]};
+      await api("saveLaporan",{periode_id:pe,data:{mulai:d.mulai,selesai:d.selesai,tim:d.tim,pengesahan:d.pengesahan,sampling:sp}});
+      toast("Kolom Terkumpul di Laporan diperbarui");
+    });
+  }
+};
+
+/* ---------- tampilan responden ---------- */
+const OPS={top:"Top management (direksi, manajer senior)",middle:"Middle management (pengawas, supervisor, kepala bagian)",crew:"Crew / pekerja"};
+let kInfo=null,kS={level:"",jawaban:{},step:-1};
+const kKey=s=>"sml_ks_"+s+"_"+KS;
+const kQ=()=>lsGet("sml_ksq_"+KS)||[];
+async function ksSync(){
+  if(!KS||ksSync.b)return;ksSync.b=1;
+  try{
+    let q=kQ();
+    while(q.length){
+      let j;
+      try{j=await post({action:"ksKirim",token:KS,...q[0]})}catch(e){setNet(false);break}
+      setNet(true);
+      if(!j.ok&&/Terlalu banyak/.test(j.error))break;
+      q=q.slice(1);lsSet("sml_ksq_"+KS,q);netPill();
+    }
+  }finally{ksSync.b=0;netPill();if(kS.step==kInfo?.pg?.length+1)ksDone()}
+}
+setInterval(()=>{if(KS&&kQ().length)ksSync()},15000);
+const ksSave=()=>lsSet(kKey("d"),kS);
+async function ksStart(){
+  document.body.classList.add("ksmode");$("login").hidden=true;$("app").hidden=true;$("ks").hidden=false;
+  if(new URLSearchParams(location.search).get("a"))store.set("localStorage","sml_api",new URLSearchParams(location.search).get("a"));
+  $("ks").innerHTML='<div class="card">Memuat kuesioner...</div>';
+  try{
+    const j=await post({action:"ksInfo",token:KS});setNet(true);
+    if(!j.ok){$("ks").innerHTML=`<div class="card"><b>${esc(j.error)}</b></div>`;return}
+    kInfo=j.data;lsSet(kKey("i"),kInfo);
+  }catch(e){setNet(false);kInfo=lsGet(kKey("i"))}
+  if(!kInfo){$("ks").innerHTML='<div class="card"><b>Kuesioner belum bisa dibuka.</b><p class="sub">Buka link ini sekali saat ada internet agar pertanyaan tersimpan di perangkat, setelah itu bisa diisi offline.</p></div>';return}
+  const by={};kInfo.items.forEach(i=>(by[i.parameter]=by[i.parameter]||[]).push(i));
+  kInfo.pg=kInfo.parameter.filter(p=>by[p.kode]).map(p=>({...p,items:by[p.kode]}));
+  kS=lsGet(kKey("d"))||kS;if(kS.step>kInfo.pg.length)kS={level:"",jawaban:{},step:-1};
+  ksDraw();ksSync();
+}
+function ksDraw(){
+  const P=kInfo.pg,n=Object.keys(kS.jawaban).length,tot=kInfo.items.length,s=kS.step;
+  const head=`<div class="kh"><div class="brand"><div class="logo" style="background:var(--m);color:#fff">SML</div><div><b>Kuesioner Budaya Keselamatan</b><span>${esc(kInfo.perusahaan)} · ${esc(kInfo.jobsite)} · ${esc(kInfo.tahun)}</span></div></div><span class="netpill chip"></span></div>`;
+  let body="";
+  if(!kInfo.terbuka)body='<div class="card"><b>Periode penilaian sudah ditutup.</b> Jawaban baru tidak dapat dikirim.</div>';
+  else if(s==-1)body=`<div class="card"><b>Selamat datang</b><p class="sub">Pilih pernyataan yang paling sesuai dengan kondisi sebenarnya di tempat kerja Anda. Tidak ada jawaban benar atau salah, dan nama Anda tidak dicatat. Kuesioner ini bisa diisi tanpa internet; jawaban terkirim otomatis saat sinyal tersedia.</p>
+    <div class="form"><label>Jabatan Anda<select id="kl"><option value="">Pilih...</option>${Object.entries(OPS).map(([k,v])=>`<option value="${k}" ${kS.level==k?"selected":""}>${v}</option>`).join("")}</select></label><div><button class="btn" id="kgo">Mulai</button></div></div>${n?`<p class="sub">Ada isian sebelumnya yang belum dikirim (${n} jawaban), akan dilanjutkan.</p>`:""}</div>`;
+  else if(s<P.length){const g=P[s];body=`<div class="kp"><div class="bar"><i style="width:${(s+1)/P.length*100}%"></i></div><div class="sub">Bagian ${s+1} dari ${P.length}</div><h2>${esc(g.kode+" "+g.nama)}</h2></div>${g.items.map(i=>`<div class="card item"><h3>${esc(i.kode+" "+i.nama)}</h3>${i.opsi.map((o,j)=>`<button type="button" class="opt ${kS.jawaban[i.kode]==j+1?"on":""}" data-k="${esc(i.kode)}" data-v="${j+1}">${esc(o)}</button>`).join("")}</div>`).join("")}
+    <div class="row"><button class="btn o" id="kb">Kembali</button><button class="btn" id="kn">${s==P.length-1?"Periksa jawaban":"Lanjut"}</button></div>`}
+  else if(s==P.length)body=`<div class="card"><b>Siap dikirim</b><p>Anda menjawab <b>${n}</b> dari ${tot} pertanyaan.</p>${n<tot?'<p class="sub">Pertanyaan yang kosong tidak dihitung. Anda bisa kembali untuk melengkapinya.</p>':""}<div class="row"><button class="btn o" id="kb">Kembali</button><button class="btn" id="ksend" ${n?"":"disabled"}>Kirim jawaban</button></div></div>`
+  else{body=`<div class="card" id="kdone"></div>`}
+  $("ks").innerHTML=head+body;netPill();
+  if(s>P.length)ksDone();
+  const go=x=>{kS.step=x;ksSave();ksDraw();scrollTo(0,0)};
+  if($("kgo"))$("kgo").onclick=()=>{const v=$("kl").value;if(!v){toast("Pilih jabatan dulu",true);return}kS.level=v;go(0)};
+  if($("kn"))$("kn").onclick=()=>go(s+1);
+  if($("kb"))$("kb").onclick=()=>go(s-1);
+  $("ks").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{kS.jawaban[b.dataset.k]=+b.dataset.v;ksSave();b.parentNode.querySelectorAll(".opt").forEach(x=>x.classList.toggle("on",x==b))});
+  if($("ksend"))$("ksend").onclick=()=>{
+    const q=kQ();q.push({id:uid(),level:kS.level,jawaban:kS.jawaban});lsSet("sml_ksq_"+KS,q);
+    kS={level:"",jawaban:{},step:P.length+1};lsSet(kKey("d"),null);ksDraw();ksSync();
+  };
+}
+function ksDone(){
+  const q=kQ().length,e=$("kdone");if(!e)return;
+  e.innerHTML=`<h2 style="margin-top:0">Terima kasih!</h2><p>${q?(online?"Jawaban Anda sedang dikirim...":"Jawaban Anda tersimpan di perangkat ini dan akan terkirim otomatis begitu ada internet. Jangan hapus data browser sebelum terkirim."):"Jawaban Anda sudah terkirim."}</p><div class="row"><button class="btn" id="kagain">Isi untuk responden berikutnya</button></div>`;
+  $("kagain").onclick=()=>{kS={level:"",jawaban:{},step:-1};ksSave();ksDraw()};
+}
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+
 function val(k,m,field){const key=k+"|"+m;return (dirty[key]||nilai[key]||{})[field]??""}
 function set(k,m,field,v){const key=k+"|"+m;dirty[key]=dirty[key]||{kode_item:k,metode:m,nilai:val(k,m,"nilai")};dirty[key][field]=v;const s=$("save");if(s){s.disabled=false;s.textContent="Simpan ("+Object.keys(dirty).length+")"}}
 function drawForm(){
@@ -489,9 +640,9 @@ function drawForm(){
   $("sel").onchange=e=>{param=e.target.value;drawForm()};
   if(ed)$("save").onclick=run(async()=>{
     const snapshot=dirty,data=Object.values(snapshot);
-    await api("saveNilai",{periode_id:pe,data});
+    const res=await api("saveNilai",{periode_id:pe,data});
     data.forEach(d=>{const key=d.kode_item+"|"+d.metode;nilai[key]={...nilai[key],...d}});
-    dirty={};drawForm();toast("Nilai tersimpan");
+    dirty={};drawForm();toast(res&&res.antri?"Offline: tersimpan di perangkat, dikirim otomatis saat online":"Nilai tersimpan");
   });
 }
 $("view").addEventListener("click",e=>{const b=e.target.closest(".rub button");if(!b||b.disabled)return;set(b.dataset.k,b.dataset.m,"nilai",+b.dataset.v);[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x==b))});
@@ -508,5 +659,5 @@ $("fLogin").onsubmit=run(async e=>{
   token=r.token;store.set("sessionStorage","sml_token",token);$("lp").value="";
   await masuk();
 });
-if(token) run(masuk)();
+if(KS)ksStart();else{if(token)run(masuk)();adminSync()}
 </script></body></html>
