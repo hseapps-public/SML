@@ -61,6 +61,15 @@ details summary{cursor:pointer;font-size:12px;color:var(--q)}
 .opt{font:inherit;display:block;width:100%;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:8px;line-height:1.45;color:var(--t)}
 .opt.on{background:var(--n);color:#fff;border-color:var(--n)}
 .ks .row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.mic{position:fixed;z-index:30;width:30px;height:30px;border-radius:50%;border:0;background:var(--n);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 1px 4px #0003}
+.mic.rec,.vo.rec{background:#B64040;animation:pl 1s infinite}@keyframes pl{50%{opacity:.55}}
+.vf{padding-right:42px!important}
+input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.vo{font:inherit;font-size:12px;display:inline-flex;gap:5px;align-items:center;cursor:pointer;background:#fff;color:var(--n);border:1px solid var(--n2);border-radius:99px;padding:3px 10px}
+body.mik .vo,body.mik .mic{box-shadow:0 0 0 3px #B6404033}
+.dgr{color:#B64040!important;border-color:#B64040!important}
+.pchip{display:inline-block;background:var(--nsoft);border-radius:99px;padding:1px 4px 1px 9px;margin:1px 2px;white-space:nowrap}
+.pchip .x{font:inherit;border:0;background:none;cursor:pointer;color:#B64040;font-size:16px;line-height:1;padding:0 4px}
 </style></head><body>
 
 <div id="login"><div class="card">
@@ -107,6 +116,7 @@ async function api(action,data={}){
     let j;
     try{j=await post({action,token,...data});setNet(true)}
     catch(e){
+      if(e.bad)throw new Error("Server Apps Script membalas dengan error, bukan data. Detail: "+e.info+". Buka Apps Script > Executions untuk melihat penyebabnya, dan pastikan sudah deploy versi terbaru (Who has access: Anyone).");
       setNet(false);
       if(QA.includes(action)){const q=lsGet("sml_aq")||[];q.push({action,...data});lsSet("sml_aq",q);netPill();return {antri:true}}
       if(RD.includes(action)){const c=cacheGet(action,data);if(c!==undefined)return c}
@@ -125,7 +135,7 @@ const isAdmin=(c=co)=>su()||me.akses.some(a=>a.peran=="admin"&&a.perusahaan_id==
 const has=p=>su()||me.akses.some(a=>a.peran==p&&a.perusahaan_id==co&&a.jobsite_id==js);
 const per=()=>periods.find(p=>p.id==pe);
 const canScore=()=>per()&&per().status=="terbuka"&&has("penilai");
-const PAGES=[["site","Perusahaan & Jobsite"],["dash","Dashboard"],["form","Form Penilaian"],["rekap","Rekapitulasi"],["prog","Program Perbaikan"],["ks","Kuesioner"],["lap","Laporan"],["slovin","Kalkulator Sampel"],["users","Kelola User"],["akun","Akun Saya"]];
+const PAGES=[["site","Perusahaan & Jobsite"],["dash","Dashboard"],["form","Form Penilaian"],["rekap","Rekapitulasi"],["prog","Program Perbaikan"],["ks","Kuesioner"],["lap","Laporan"],["users","Kelola User"],["akun","Akun Saya"]];
 
 async function masuk(){
   await adminSync();
@@ -171,7 +181,18 @@ async site(){
   view(`${su()?`<div class="card"><form class="form" id="fCo"><b>Tambah perusahaan</b><label>Nama perusahaan<input name="nama" required></label><label>Jenis<select name="jenis"><option>Perusahaan jasa pertambangan</option><option>Pemegang izin</option></select></label><div><button class="btn">Tambah perusahaan</button></div></form></div>`:""}
   ${admin?`<div class="card"><form class="form" id="fJs"><b>Tambah jobsite di ${esc(cos.find(x=>x.id==co)?.nama)}</b><label>Nama jobsite<input name="nama" required></label><label>Lokasi<input name="lokasi"></label><div><button class="btn">Tambah jobsite</button></div></form></div>`:""}
   ${admin&&js?`<div class="card"><form class="form" id="fPe"><b>Buat periode untuk ${esc(sites.find(x=>x.id==js)?.nama)}</b><label>Tahun<input name="tahun" type="number" min="2000" max="2099" value="${new Date().getFullYear()}" required></label><div><button class="btn">Buat periode</button></div></form></div>`:""}
-  <div class="sec">Daftar jobsite</div><div class="card tw"><table><thead><tr><th>Perusahaan</th><th>Jobsite</th><th>Lokasi</th><th>Periode</th></tr></thead><tbody>${sites.map(s=>`<tr><td>${esc(cos.find(c=>c.id==s.perusahaan_id)?.nama)}</td><td>${esc(s.nama)}</td><td>${esc(s.lokasi)}</td><td>${periods.filter(p=>p.jobsite_id==s.id).map(p=>esc(p.tahun+" ("+p.status+")")).join(", ")||"-"}</td></tr>`).join("")||'<tr><td colspan="4" class="sub">Belum ada jobsite</td></tr>'}</tbody></table></div>`);
+  ${cos.length?`<div class="sec">Daftar perusahaan</div><div class="card tw"><table><thead><tr><th>Perusahaan</th><th>Jenis</th><th>Jobsite</th><th></th></tr></thead><tbody>${cos.map(c=>`<tr><td>${esc(c.nama)}</td><td>${esc(c.jenis)}</td><td>${sites.filter(s=>s.perusahaan_id==c.id).length}</td><td>${su()?`<button class="btn o dgr" data-hc="${esc(c.id)}">Hapus</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:""}
+  <div class="sec">Daftar jobsite</div><div class="card tw"><table><thead><tr><th>Perusahaan</th><th>Jobsite</th><th>Lokasi</th><th>Periode</th><th></th></tr></thead><tbody>${sites.map(s=>`<tr><td>${esc(cos.find(c=>c.id==s.perusahaan_id)?.nama)}</td><td>${esc(s.nama)}</td><td>${esc(s.lokasi)}</td><td>${periods.filter(p=>p.jobsite_id==s.id).map(p=>`<span class="pchip">${esc(p.tahun+" ("+p.status+")")}${isAdmin(s.perusahaan_id)?` <button class="x" data-hp="${esc(p.id)}" data-t="${esc(p.tahun)}" title="Hapus periode ${esc(p.tahun)}">&times;</button>`:""}</span>`).join(" ")||"-"}</td><td>${isAdmin(s.perusahaan_id)?`<button class="btn o dgr" data-hj="${esc(s.id)}">Hapus</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="sub">Belum ada jobsite</td></tr>'}</tbody></table></div>`);
+  const hapus=(attr,aksi,pesan)=>$("view").querySelectorAll("["+attr+"]").forEach(b=>b.onclick=run(async()=>{
+    const v=prompt(pesan(b)+"\n\nSemua data di dalamnya ikut terhapus dan tidak bisa dikembalikan.\nKetik HAPUS untuk melanjutkan:");
+    if(v===null)return; if(v.trim()!=="HAPUS"){toast("Dibatalkan: konfirmasi tidak sesuai",true);return}
+    await api(aksi,{id:b.getAttribute(attr),konfirmasi:"HAPUS"});
+    await muat();go("site");toast("Terhapus");
+  }));
+  const nm=b=>b.closest("tr").cells[b.hasAttribute("data-hc")?0:1].textContent;
+  hapus("data-hc","hapusPerusahaan",b=>"Hapus perusahaan \""+nm(b)+"\" beserta semua jobsite dan user-nya?");
+  hapus("data-hj","hapusJobsite",b=>"Hapus jobsite \""+nm(b)+"\"?");
+  hapus("data-hp","hapusPeriode",b=>"Hapus periode "+b.dataset.t+"?");
   const on=(id,fn)=>{const x=$(id);if(x)x.onsubmit=run(async e=>{e.preventDefault();await fn(Object.fromEntries(new FormData(x)));await muat();go("site");toast("Tersimpan")})};
   on("fCo",async d=>{const o=await api("savePerusahaan",{data:d});co=o.id;js=pe=""});
   on("fJs",async d=>{const o=await api("saveJobsite",{data:{...d,perusahaan_id:co}});js=o.id;pe=""});
@@ -212,10 +233,6 @@ async prog(){
   view(`<p class="sub">${low.length} item berada di level Dasar atau Reaktif.</p><div class="card tw"><table style="min-width:900px"><thead><tr><th>Kode</th><th>Item</th><th>Level</th><th>Rencana perbaikan</th><th>PIC</th><th>Target</th><th>Status</th><th></th></tr></thead><tbody>${low.map(i=>{const d=by[i.kode]||{};return `<tr data-k="${esc(i.kode)}"><td>${esc(i.kode)}</td><td>${esc(nm[i.kode])}</td><td>${badge(i.level)}</td><td><input name="rencana" value="${esc(d.rencana)}" ${dis}></td><td><input name="pic" size="9" value="${esc(d.pic)}" ${dis}></td><td><input name="target" type="date" value="${esc(d.target)}" ${dis}></td><td><select name="status" ${dis}>${["Open","Proses","Selesai"].map(s=>`<option ${s==d.status?"selected":""}>${s}</option>`).join("")}</select></td><td>${edit?'<button class="btn o" data-save>Simpan</button>':""}</td></tr>`}).join("")}</tbody></table></div>`);
   $("view").querySelectorAll("[data-save]").forEach(b=>b.onclick=run(async()=>{const tr=b.closest("tr"),d={kode_item:tr.dataset.k};tr.querySelectorAll("[name]").forEach(x=>d[x.name]=x.value);await api("saveProgram",{periode_id:pe,data:d});toast("Program "+d.kode_item+" tersimpan")}));
 },
-async slovin(){
-  view(`<div class="card form"><b>Rumus Slovin</b><label>Populasi (N)<input id="N" type="number" value="296" min="1"></label><label>Margin of error (e)<input id="E" type="number" value="0.05" step="0.01" min="0.01" max="0.5"></label><div>Sampel minimal: <b id="ns"></b> responden</div><span class="sub">n = N / (1 + N·e²)</span></div>`);
-  const c=()=>{const N=+$("N").value,e=+$("E").value;$("ns").textContent=N>0&&e>0?Math.ceil(N/(1+N*e*e)):"-"};$("N").oninput=$("E").oninput=c;c();
-},
 async users(){
   view("");
   const us=await api("listUsers"); if(page!="users")return;
@@ -226,13 +243,14 @@ async users(){
    <label>Peran<select name="peran" id="uR">${roles.map(r=>`<option ${r=="penilai"?"selected":""}>${r}</option>`).join("")}</select></label>
    <label>Perusahaan<select name="perusahaan_id" id="uC">${myCos.map(c=>`<option value="${esc(c.id)}" ${c.id==co?"selected":""}>${esc(c.nama)}</option>`).join("")}</select></label>
    <label id="uJl">Jobsite<select name="jobsite_id" id="uJ"></select></label><div><button class="btn">Buat user</button></div></form></div>`:'<div class="card">Tambahkan perusahaan dulu sebelum membuat user.</div>'}
-  <div class="sec">Daftar user</div><div class="card tw"><table><thead><tr><th>Nama</th><th>Username</th><th>Akses</th><th>Status</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td>${u.akses.map(a=>esc([a.peran,cos.find(c=>c.id==a.perusahaan_id)?.nama,sites.find(s=>s.id==a.jobsite_id)?.nama].filter(Boolean).join(" · "))).join("<br>")}</td><td>${u.aktif=="ya"?"Aktif":"Nonaktif"}</td><td>${u.akses.some(a=>a.peran=="superadmin")||(!su()&&u.akses.some(a=>a.peran=="admin"))?"":`<div class="row"><button class="btn o" data-pw="${esc(u.id)}">Reset password</button><button class="btn o" data-ak="${esc(u.id)}" data-v="${u.aktif=="ya"?"tidak":"ya"}">${u.aktif=="ya"?"Nonaktifkan":"Aktifkan"}</button></div>`}</td></tr>`).join("")}</tbody></table></div>`);
+  <div class="sec">Daftar user</div><div class="card tw"><table><thead><tr><th>Nama</th><th>Username</th><th>Akses</th><th>Status</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td>${u.akses.map(a=>esc([a.peran,cos.find(c=>c.id==a.perusahaan_id)?.nama,sites.find(s=>s.id==a.jobsite_id)?.nama].filter(Boolean).join(" · "))).join("<br>")}</td><td>${u.aktif=="ya"?"Aktif":"Nonaktif"}</td><td>${u.akses.some(a=>a.peran=="superadmin")||(!su()&&u.akses.some(a=>a.peran=="admin"))?"":`<div class="row"><button class="btn o" data-pw="${esc(u.id)}">Reset password</button><button class="btn o" data-ak="${esc(u.id)}" data-v="${u.aktif=="ya"?"tidak":"ya"}">${u.aktif=="ya"?"Nonaktifkan":"Aktifkan"}</button><button class="btn o dgr" data-du="${esc(u.id)}">Hapus</button></div>`}</td></tr>`).join("")}</tbody></table></div>`);
   if(myCos.length){
     const fill=()=>{const r=$("uR").value,l=sites.filter(s=>s.perusahaan_id==$("uC").value);$("uJl").hidden=r=="admin";$("uJ").innerHTML=(r=="viewer"?'<option value="">Semua jobsite</option>':"")+l.map(s=>`<option value="${esc(s.id)}">${esc(s.nama)}</option>`).join("")};
     $("uR").onchange=$("uC").onchange=fill;fill();
     $("fU").onsubmit=run(async e=>{e.preventDefault();await api("saveUser",{data:Object.fromEntries(new FormData(e.target))});go("users");toast("User dibuat")});
   }
   $("view").querySelectorAll("[data-pw]").forEach(b=>b.onclick=run(async()=>{const p=prompt("Password baru (min. 8 karakter):");if(!p)return;await api("resetUser",{user_id:b.dataset.pw,passwordBaru:p});toast("Password diganti")}));
+  $("view").querySelectorAll("[data-du]").forEach(b=>b.onclick=run(async()=>{const n=b.closest("tr").cells[1].textContent;if(!confirm("Hapus user \""+n+"\" secara permanen? Untuk sementara, lebih aman memakai Nonaktifkan."))return;await api("hapusUser",{user_id:b.dataset.du});go("users");toast("User dihapus")}));
   $("view").querySelectorAll("[data-ak]").forEach(b=>b.onclick=run(async()=>{await api("resetUser",{user_id:b.dataset.ak,aktif:b.dataset.v});go("users")}));
 },
 async akun(){
@@ -499,8 +517,14 @@ const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return n
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("Penyimpanan perangkat penuh",true)}};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2));
 async function post(body){
-  const r=await fetch(url(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
-  return await r.json();
+  let r,tx;
+  try{r=await fetch(url(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});tx=await r.text()}
+  catch(e){const x=new Error("net");x.net=true;throw x}
+  try{return JSON.parse(tx)}
+  catch(e){
+    const m=/<title>([^<]*)<\/title>/i.exec(tx),x=new Error("bad");x.bad=true;
+    x.info=(m?m[1]:tx.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim()).slice(0,120)+" (HTTP "+r.status+")";throw x;
+  }
 }
 let online=navigator.onLine;
 function netPill(){
@@ -531,7 +555,7 @@ async function adminSync(){
     let q=lsGet("sml_aq")||[];
     while(q.length){
       let j;
-      try{j=await post({token,...q[0]})}catch(e){setNet(false);break}
+      try{j=await post({token,...q[0]})}catch(e){if(e.net)setNet(false);break}
       setNet(true);
       if(!j.ok&&/Sesi habis/.test(j.error))break;
       if(!j.ok)toast("Perubahan offline ditolak: "+j.error,true);
@@ -575,7 +599,7 @@ async function ksSync(){
     let q=kQ();
     while(q.length){
       let j;
-      try{j=await post({action:"ksKirim",token:KS,...q[0]})}catch(e){setNet(false);break}
+      try{j=await post({action:"ksKirim",token:KS,...q[0]})}catch(e){if(e.net)setNet(false);break}
       setNet(true);
       if(!j.ok&&/Terlalu banyak/.test(j.error))break;
       q=q.slice(1);lsSet("sml_ksq_"+KS,q);netPill();
@@ -592,7 +616,7 @@ async function ksStart(){
     const j=await post({action:"ksInfo",token:KS});setNet(true);
     if(!j.ok){$("ks").innerHTML=`<div class="card"><b>${esc(j.error)}</b></div>`;return}
     kInfo=j.data;lsSet(kKey("i"),kInfo);
-  }catch(e){setNet(false);kInfo=lsGet(kKey("i"))}
+  }catch(e){if(e.net)setNet(false);kInfo=lsGet(kKey("i"))}
   if(!kInfo){$("ks").innerHTML='<div class="card"><b>Kuesioner belum bisa dibuka.</b><p class="sub">Buka link ini sekali saat ada internet agar pertanyaan tersimpan di perangkat, setelah itu bisa diisi offline.</p></div>';return}
   const by={};kInfo.items.forEach(i=>(by[i.parameter]=by[i.parameter]||[]).push(i));
   kInfo.pg=kInfo.parameter.filter(p=>by[p.kode]).map(p=>({...p,items:by[p.kode]}));
@@ -606,7 +630,7 @@ function ksDraw(){
   if(!kInfo.terbuka)body='<div class="card"><b>Periode penilaian sudah ditutup.</b> Jawaban baru tidak dapat dikirim.</div>';
   else if(s==-1)body=`<div class="card"><b>Selamat datang</b><p class="sub">Pilih pernyataan yang paling sesuai dengan kondisi sebenarnya di tempat kerja Anda. Tidak ada jawaban benar atau salah, dan nama Anda tidak dicatat. Kuesioner ini bisa diisi tanpa internet; jawaban terkirim otomatis saat sinyal tersedia.</p>
     <div class="form"><label>Jabatan Anda<select id="kl"><option value="">Pilih...</option>${Object.entries(OPS).map(([k,v])=>`<option value="${k}" ${kS.level==k?"selected":""}>${v}</option>`).join("")}</select></label><div><button class="btn" id="kgo">Mulai</button></div></div>${n?`<p class="sub">Ada isian sebelumnya yang belum dikirim (${n} jawaban), akan dilanjutkan.</p>`:""}</div>`;
-  else if(s<P.length){const g=P[s];body=`<div class="kp"><div class="bar"><i style="width:${(s+1)/P.length*100}%"></i></div><div class="sub">Bagian ${s+1} dari ${P.length}</div><h2>${esc(g.kode+" "+g.nama)}</h2></div>${g.items.map(i=>`<div class="card item"><h3>${esc(i.kode+" "+i.nama)}</h3>${i.opsi.map((o,j)=>`<button type="button" class="opt ${kS.jawaban[i.kode]==j+1?"on":""}" data-k="${esc(i.kode)}" data-v="${j+1}">${esc(o)}</button>`).join("")}</div>`).join("")}
+  else if(s<P.length){const g=P[s];body=`<div class="kp"><div class="bar"><i style="width:${(s+1)/P.length*100}%"></i></div><div class="sub">Bagian ${s+1} dari ${P.length}</div><h2>${esc(g.kode+" "+g.nama)}</h2></div>${g.items.map(i=>`<div class="card item"><h3>${esc(i.kode+" "+i.nama)}</h3><div style="margin:-4px 0 4px">${voBtn()}</div>${i.opsi.map((o,j)=>`<button type="button" class="opt ${kS.jawaban[i.kode]==j+1?"on":""}" data-k="${esc(i.kode)}" data-v="${j+1}">${esc(o)}</button>`).join("")}</div>`).join("")}
     <div class="row"><button class="btn o" id="kb">Kembali</button><button class="btn" id="kn">${s==P.length-1?"Periksa jawaban":"Lanjut"}</button></div>`}
   else if(s==P.length)body=`<div class="card"><b>Siap dikirim</b><p>Anda menjawab <b>${n}</b> dari ${tot} pertanyaan.</p>${n<tot?'<p class="sub">Pertanyaan yang kosong tidak dihitung. Anda bisa kembali untuk melengkapinya.</p>':""}<div class="row"><button class="btn o" id="kb">Kembali</button><button class="btn" id="ksend" ${n?"":"disabled"}>Kirim jawaban</button></div></div>`
   else{body=`<div class="card" id="kdone"></div>`}
@@ -629,6 +653,118 @@ function ksDone(){
 }
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 
+/* ===================== INPUT SUARA (atau ketik manual) ===================== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const NW={nol:0,kosong:0,satu:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9};
+function kataAngka(s){
+  const t=String(s).toLowerCase().split(/\s+/).filter(Boolean);if(!t.length)return null;
+  let tot=0,blk=0,d=0;
+  for(const w of t){
+    if(w in NW)d=NW[w];
+    else if(w=="sepuluh")blk+=10;else if(w=="sebelas")blk+=11;
+    else if(w=="belas"){blk+=d+10;d=0}
+    else if(w=="puluh"){blk+=(d||1)*10;d=0}
+    else if(w=="seratus")blk+=100;
+    else if(w=="ratus"){blk+=(d||1)*100;d=0}
+    else if(w=="seribu")tot+=1000;
+    else if(w=="ribu"){tot+=((blk+d)||1)*1000;blk=d=0}
+    else return null;
+  }
+  return tot+blk+d;
+}
+function ke_angka(s){
+  s=String(s).toLowerCase().trim();
+  const m=s.match(/-?\d+(?:[.,]\d+)?/);
+  if(m)return +m[0].replace(",",".");
+  const [a,b]=s.split(/\bkoma\b/);
+  const i=kataAngka(a);if(i===null)return null;
+  if(b===undefined)return i;
+  const ds=b.trim().split(/\s+/).map(w=>w in NW?NW[w]:"x");
+  if(ds.includes("x")||!ds.length||ds[0]==="")return i;
+  return +(i+"."+ds.join(""));
+}
+const BLN=["januari","februari","maret","april","mei","juni","juli","agustus","september","oktober","november","desember"];
+function ke_tanggal(s){
+  s=String(s).toLowerCase();
+  const m=s.match(new RegExp("(.*?)\\s*("+BLN.join("|")+")\\s*(.*)"));if(!m)return null;
+  const d=ke_angka(m[1]),y=ke_angka(m[3]);
+  if(!d||!y||d<1||d>31||y<1900||y>2100)return null;
+  return y+"-"+String(BLN.indexOf(m[2])+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+}
+function ke_opsi(sel,s){
+  const kata=String(s).toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1);let best=null,sk=0;
+  [...sel.options].forEach(o=>{if(!o.value&&!o.text)return;const ot=o.text.toLowerCase();const n=kata.filter(w=>ot.includes(w)).length;if(n>sk){sk=n;best=o}});
+  return best;
+}
+const TINGKAT={dasar:1,reaktif:2,terencana:3,proaktif:4,resilient:5,resilien:5};
+function ke_level(s){
+  s=String(s).toLowerCase();
+  for(const k in TINGKAT)if(s.includes(k))return TINGKAT[k];
+  const n=ke_angka(s.replace(/level|pilihan|nomor|opsi|jawaban/g,""));
+  return n>=1&&n<=5&&Number.isInteger(n)?n:null;
+}
+const NOVOICE=["link_bukti","api","username","password","passwordLama","passwordBaru","lu","lp","lk"];
+const elig=e=>e&&!e.disabled&&!e.readOnly&&(e.tagName=="TEXTAREA"||e.tagName=="SELECT"||(e.tagName=="INPUT"&&["text","number","search","date"].includes(e.type)))&&!e.closest(".pick,#fLogin,#apiBox")&&!NOVOICE.includes(e.name||e.dataset.f||e.id);
+const APPEND=["catatan","rencana"];
+
+let rec=null,micEl=null,micTarget=null,hideT=0;
+function micSvg(){return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'}
+function dengar(onText,label){
+  if(!SR){toast("Browser ini belum mendukung input suara. Silakan ketik manual.",true);return}
+  if(!online){toast("Input suara butuh internet. Silakan ketik manual.",true);return}
+  if(rec){try{rec.stop()}catch(e){}return}
+  const r=new SR();r.lang="id-ID";r.interimResults=false;r.maxAlternatives=1;rec=r;
+  document.body.classList.add("mik");toast("Mendengarkan"+(label?" ("+label+")":"")+"... silakan bicara");
+  r.onresult=e=>{const t=[...e.results].map(x=>x[0].transcript).join(" ").trim();if(t)onText(t)};
+  r.onerror=e=>{const m={"not-allowed":"Izin mikrofon ditolak. Aktifkan izin mikrofon di browser.","service-not-allowed":"Izin mikrofon ditolak.","network":"Input suara butuh internet. Silakan ketik manual.","no-speech":"Suara tidak terdengar, coba lagi.","audio-capture":"Mikrofon tidak ditemukan."}[e.error];if(m)toast(m,true)};
+  r.onend=()=>{rec=null;document.body.classList.remove("mik");if(micEl)micEl.classList.remove("rec")};
+  try{r.start();if(micEl)micEl.classList.add("rec")}catch(e){rec=null;document.body.classList.remove("mik")}
+}
+function isiSuara(el,t){
+  let v=t;
+  if(el.tagName=="SELECT"){const o=ke_opsi(el,t);if(!o){toast("Tidak cocok dengan pilihan: \""+t+"\"",true);return}v=o.value}
+  else if(el.type=="number"){const n=ke_angka(t);if(n===null){toast("Angka tidak terbaca: \""+t+"\"",true);return}v=String(n)}
+  else if(el.type=="date"){const d=ke_tanggal(t);if(!d){toast("Tanggal tidak terbaca. Contoh: \"20 April 2026\"",true);return}v=d}
+  else{v=t.charAt(0).toUpperCase()+t.slice(1);if(APPEND.includes(el.name||el.dataset.f)&&el.value)v=el.value.replace(/\s+$/,"")+" "+t}
+  el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
+  toast("Terisi: "+v);
+}
+function posMic(){
+  if(!micEl||!micTarget||!document.contains(micTarget)){if(micEl)micEl.hidden=true;return}
+  const r=micTarget.getBoundingClientRect();
+  if(r.bottom<0||r.top>innerHeight){micEl.hidden=true;return}
+  const off=micTarget.tagName=="SELECT"?34:micTarget.type=="date"?34:6;
+  micEl.hidden=false;micEl.style.top=(r.top+(r.height-30)/2)+"px";micEl.style.left=(r.right-30-off)+"px";
+}
+function initSuara(){
+  micEl=document.createElement("button");micEl.type="button";micEl.id="mic";micEl.className="mic";micEl.hidden=true;
+  micEl.title="Isi dengan suara";micEl.setAttribute("aria-label","Isi dengan suara");micEl.innerHTML=micSvg();
+  document.body.appendChild(micEl);
+  micEl.addEventListener("mousedown",e=>e.preventDefault());
+  micEl.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
+  micEl.onclick=()=>{const el=micTarget;if(!el)return;dengar(t=>isiSuara(el,t),el.placeholder||"")};
+  document.addEventListener("focusin",e=>{
+    clearTimeout(hideT);
+    if(elig(e.target)){micTarget=e.target;e.target.classList.add("vf");posMic()}
+  });
+  document.addEventListener("focusout",()=>{hideT=setTimeout(()=>{if(!rec&&document.activeElement!==micTarget){micTarget=null;if(micEl)micEl.hidden=true}},200)});
+  addEventListener("scroll",posMic,true);addEventListener("resize",posMic);
+  // tombol suara untuk memilih jawaban rubrik / opsi
+  document.addEventListener("click",e=>{
+    const b=e.target.closest(".vo");if(!b)return;
+    const box=b.closest(".meth")||b.closest(".item");
+    dengar(t=>{
+      const n=ke_level(t);
+      if(!n){toast("Sebutkan angka 1 sampai 5. Terdengar: \""+t+"\"",true);return}
+      const btn=box.querySelectorAll(".rub button,.opt")[n-1];
+      if(!btn||btn.disabled){toast("Pilihan tidak tersedia",true);return}
+      btn.click();toast("Dipilih: "+n);
+    },"sebut 1-5");
+  });
+}
+const voBtn=()=>`<button type="button" class="vo" title="Pilih dengan suara: sebut angka 1 sampai 5" aria-label="Pilih dengan suara">${micSvg()}<span>Suara</span></button>`;
+initSuara();
+
 function val(k,m,field){const key=k+"|"+m;return (dirty[key]||nilai[key]||{})[field]??""}
 function set(k,m,field,v){const key=k+"|"+m;dirty[key]=dirty[key]||{kode_item:k,metode:m,nilai:val(k,m,"nilai")};dirty[key][field]=v;const s=$("save");if(s){s.disabled=false;s.textContent="Simpan ("+Object.keys(dirty).length+")"}}
 function drawForm(){
@@ -636,7 +772,7 @@ function drawForm(){
   const rub=Object.fromEntries(master.rubrik.map(r=>[r.kode_item+"|"+r.metode,r]));
   view(`<div class="card row"><select id="sel" style="flex:1;min-width:min(260px,100%)">${master.parameter.map(p=>`<option value="${esc(p.kode)}" ${p.kode==param?"selected":""}>${esc(p.kode+" "+p.nama)}</option>`).join("")}</select>${ed?`<button class="btn" id="save" ${n?"":"disabled"}>Simpan${n?" ("+n+")":""}</button>`:`<span class="sub">${per().status=="terkunci"?"Periode terkunci, hanya bisa dilihat":"Hanya Tim Penilai yang bisa mengisi nilai"}</span>`}</div>
   ${master.item.filter(i=>i.parameter==param).map(i=>{const na=val(i.kode,"*","nilai")=="NA";return `<div class="card item"><h3>${esc(i.kode+" "+i.nama)}</h3><label class="sub"><input type="checkbox" data-na="${esc(i.kode)}" ${na?"checked":""} ${dis}> Tidak berlaku (N/A)</label>
-  ${na?"":i.metode.split(",").map(m=>{const r=rub[i.kode+"|"+m]||{},v=val(i.kode,m,"nilai");return `<div class="meth"><small>${esc(m)}</small><div class="rub">${[1,2,3,4,5].map(j=>`<button type="button" data-k="${esc(i.kode)}" data-m="${esc(m)}" data-v="${j}" class="${v==j?"on":""}" ${dis}><b>${j} · ${L[j-1]}</b>${esc(r["level_"+j])}</button>`).join("")}</div><div class="note"><input placeholder="Catatan temuan" data-k="${esc(i.kode)}" data-m="${esc(m)}" data-f="catatan" value="${esc(val(i.kode,m,"catatan"))}" ${dis}><input placeholder="Link bukti (https://...)" data-k="${esc(i.kode)}" data-m="${esc(m)}" data-f="link_bukti" value="${esc(val(i.kode,m,"link_bukti"))}" ${dis}></div></div>`}).join("")}</div>`}).join("")}`);
+  ${na?"":i.metode.split(",").map(m=>{const r=rub[i.kode+"|"+m]||{},v=val(i.kode,m,"nilai");return `<div class="meth"><small>${esc(m)}</small> ${canScore()?voBtn():""}<div class="rub">${[1,2,3,4,5].map(j=>`<button type="button" data-k="${esc(i.kode)}" data-m="${esc(m)}" data-v="${j}" class="${v==j?"on":""}" ${dis}><b>${j} · ${L[j-1]}</b>${esc(r["level_"+j])}</button>`).join("")}</div><div class="note"><input placeholder="Catatan temuan" data-k="${esc(i.kode)}" data-m="${esc(m)}" data-f="catatan" value="${esc(val(i.kode,m,"catatan"))}" ${dis}><input placeholder="Link bukti (https://...)" data-k="${esc(i.kode)}" data-m="${esc(m)}" data-f="link_bukti" value="${esc(val(i.kode,m,"link_bukti"))}" ${dis}></div></div>`}).join("")}</div>`}).join("")}`);
   $("sel").onchange=e=>{param=e.target.value;drawForm()};
   if(ed)$("save").onclick=run(async()=>{
     const snapshot=dirty,data=Object.values(snapshot);
