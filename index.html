@@ -168,7 +168,7 @@ header h1{font-size:22px;letter-spacing:-.01em}
 
 <script>
 // Tempel URL Web App (yang berakhiran /exec) di antara tanda kutip di bawah ini.
-const API_URL = "";
+const API_URL = "https://script.google.com/macros/s/AKfycbz3QC5FL7-4L2iT0GbRLd_fuTPpa27cIMqMzReEKMl5LUm_bITMczlCxH_autswtX6O/exec";
 
 const L=["Dasar","Reaktif","Terencana","Proaktif","Resilient"];
 const $=id=>document.getElementById(id);
@@ -866,8 +866,9 @@ const voBtn=()=>`<button type="button" class="vo" title="Pilih dengan suara: seb
 initSuara();
 
 /* ===================== VERSI, PASANG APLIKASI, STATUS OFFLINE ===================== */
-const VERSI="2.1.0";
+const VERSI="2.1.1";
 const RIWAYAT=[
+ ["2.1.1","19 Des 2026",["Alamat server (URL Apps Script) sudah tertanam di aplikasi, login tidak perlu mengisi URL lagi"]],
  ["2.1.0","19 Des 2026",["Tema warna baru: Teal laut yang lembut di mata","Bar fitur (Beranda, Penilaian, Rekap, Laporan, Menu) kini juga muncul di desktop dan tablet"]],
  ["2.0.0","19 Des 2026",["Tampilan baru bergaya aplikasi HP: header gradasi, menu cepat berikon, tab navigasi di bawah, kartu indikator bisa digeser","Menu lengkap (lembar bawah) berisi semua halaman, Ganti akun, Keluar, Versi, dan Pasang aplikasi","Tampilan kuesioner responden dan halaman login dipercantik"]],
  ["1.10.0","19 Des 2026",["Tombol Ganti akun dan Keluar di bagian bawah sidebar","Perubahan offline ditandai pemiliknya sehingga tidak tercampur saat ganti akun"]],
