@@ -1,5 +1,5 @@
 // Service worker SML: aplikasi tersimpan di perangkat dan dibuka langsung dari penyimpanan (tidak menunggu internet).
-const VERSI = "1.10.0";
+const VERSI = "2.0.0";
 const CACHE = "sml-" + VERSI;
 const SHELL = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 

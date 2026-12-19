@@ -79,6 +79,62 @@ body.mik .vo,body.mik .mic{box-shadow:0 0 0 3px #B6404033}
 #dlg{position:fixed;inset:0;background:#0007;z-index:60;display:grid;place-items:center;padding:16px}
 .dbox{background:#fff;border-radius:14px;padding:20px;max-width:520px;width:100%;max-height:86vh;overflow:auto}
 .dbox ul{margin:4px 0 0;padding-left:20px}.rv{margin-bottom:10px}.okl{color:#2F7048;margin:3px 0}.nol{color:#A4551A;margin:3px 0}
+
+/* ===== tampilan v2: gaya aplikasi mobile ===== */
+body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.005em}
+.card{border-radius:18px;box-shadow:0 2px 12px #1f2f4d0d;border-color:#EFE4E5}
+.btn{border-radius:12px;padding:10px 18px;box-shadow:0 2px 6px #7e3f4933}.btn.o{box-shadow:none}
+select,input{border-radius:12px}
+aside{background:linear-gradient(180deg,#1F2F4D 0%,#26365A 55%,#4A3552 100%)}
+.logo{border-radius:13px;background:linear-gradient(135deg,#fff,#E6EBF3)}
+nav button{display:flex;gap:11px;align-items:center;border-radius:12px;padding:10px 12px}
+nav button svg{flex:none;opacity:.9}
+nav button.on{background:linear-gradient(135deg,#9B4F5A,#7E3F49);box-shadow:0 4px 12px #0004}
+header h1{font-size:22px;letter-spacing:-.01em}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px;box-shadow:0 10px 26px #1f2f4d33}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:#ffffff12;pointer-events:none}
+.hero::before{width:190px;height:190px;right:-50px;top:-70px}.hero::after{width:120px;height:120px;right:90px;bottom:-70px}
+.hero>*{position:relative;z-index:1}
+.scale div{border-radius:99px}
+.qm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:6px}
+@media(min-width:861px){.qm{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.qt{font:inherit;font-size:12px;font-weight:600;color:var(--t);cursor:pointer;background:#fff;border:1px solid #EFE4E5;border-radius:18px;padding:12px 4px 10px;display:grid;justify-items:center;gap:7px;box-shadow:0 2px 10px #1f2f4d0b}
+.qt:active{transform:scale(.96)}
+.qi{width:44px;height:44px;border-radius:15px;display:grid;place-items:center}
+.c0 .qi,.qi.c0{background:#F3E5E6;color:#9B4F5A}.c1 .qi,.qi.c1{background:#E6EBF3;color:#2D4470}.c2 .qi,.qi.c2{background:#F6EBD0;color:#9A7614}.c3 .qi,.qi.c3{background:#E3F1E7;color:#2F7048}
+.sec{display:flex;align-items:center;gap:8px;font-size:15px}
+.ind{border-top:0;position:relative;overflow:hidden}.ind::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--n2),var(--m))}
+#tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:20;background:#ffffffee;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #1f2f4d18}
+#tabbar button{all:unset;cursor:pointer;flex:1;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--q);padding:3px 0;-webkit-tap-highlight-color:transparent}
+#tabbar button .ti{width:52px;height:30px;border-radius:99px;display:grid;place-items:center;transition:background .2s}
+#tabbar button.on{color:var(--m)}#tabbar button.on .ti{background:var(--soft)}
+#app[hidden]~#tabbar{display:none!important}
+#dlg.sheet{align-items:end;padding:0}#dlg.sheet .dbox{border-radius:26px 26px 0 0;max-width:640px;margin:0 auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.grab{width:42px;height:4px;border-radius:9px;background:#D9CBCD;margin:0 auto 14px}
+.mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mt{font:inherit;font-size:11.5px;font-weight:600;color:var(--t);background:none;border:0;cursor:pointer;display:grid;justify-items:center;gap:6px;padding:4px 0;text-align:center}
+#login{background:radial-gradient(circle at 15% 10%,#4A3552 0,transparent 45%),linear-gradient(135deg,#1F2F4D,#7E3F49)}
+#login .card{border-radius:26px;box-shadow:0 20px 50px #0005}
+.kh{background:linear-gradient(135deg,var(--n),var(--md));color:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 8px 22px #1f2f4d33}
+.kh .brand,.kh .brand b{color:#fff}.kh .brand span{color:#ffffffcc}
+.kp .bar{height:8px}.kp .bar i{background:linear-gradient(90deg,var(--n2),var(--m))}
+.opt{border-radius:14px;padding:13px 14px;box-shadow:0 1px 4px #1f2f4d0a}
+.ks .item{border-radius:20px}
+@media(max-width:860px){
+  aside{padding:18px 16px 22px;border-radius:0 0 28px 28px;box-shadow:0 8px 24px #1f2f4d40;background:linear-gradient(135deg,#1F2F4D 0%,#4A3552 60%,#7E3F49 100%)}
+  aside nav,aside .vf2,aside .acc{display:none}
+  .brand{margin-bottom:14px}.brand b{font-size:15px}
+  .pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#fff;border-radius:18px;padding:10px;margin:0;box-shadow:0 10px 24px #0003}
+  .pick label{color:var(--q);font-size:10px;font-weight:600}.pick select{border:0;background:var(--nsoft);padding:7px 6px;font-size:12px;border-radius:10px}
+  main{padding:18px 14px 100px}
+  header h1{font-size:20px}
+  .hero{padding:18px}.hero .v{font-size:44px}
+  #tabbar{display:flex}
+  #toast{bottom:88px}
+  .car{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -14px;padding:2px 14px 8px;-webkit-overflow-scrolling:touch}
+  .car>.card{flex:0 0 74%;scroll-snap-align:start;margin-bottom:0}
+  .car::-webkit-scrollbar{display:none}
+}
 </style></head><body>
 
 <div id="login"><div class="card">
@@ -102,6 +158,7 @@ body.mik .vo,body.mik .mic{box-shadow:0 0 0 3px #B6404033}
 <header><div><h1 id="title"></h1><div class="sub" id="ctx"></div></div><div class="row"><span class="netpill chip"></span><div class="chip" id="status"></div></div></header>
 <div id="view"></div>
 </main></div>
+<div id="tabbar"></div>
 <div id="busy" hidden>Memuat...</div><div id="toast" hidden></div>
 
 <script>
@@ -175,7 +232,8 @@ for(const k of ["co","js","pe"]) $(k).onchange=run(async e=>{
 });
 function go(p){
   page=p;
-  $("nav").innerHTML=PAGES.filter(x=>x[0]!="users"||su()||me.akses.some(a=>a.peran=="admin")).map(x=>`<button data-p="${x[0]}" class="${x[0]==p?"on":""}">${x[1]}</button>`).join("");
+  $("nav").innerHTML=PAGES.filter(x=>x[0]!="users"||su()||me.akses.some(a=>a.peran=="admin")).map(x=>`<button data-p="${x[0]}" class="${x[0]==p?"on":""}">${ic(x[0])}<span>${x[1]}</span></button>`).join("");
+  drawTabs(p);
   $("title").textContent=PAGES.find(x=>x[0]==p)[1];
   const c=cos.find(x=>x.id==co),s=sites.find(x=>x.id==js);
   $("ctx").textContent=[c?.nama,s&&"Jobsite "+s.nama,per()?.tahun].filter(Boolean).join(" · ");
@@ -214,8 +272,9 @@ async dash(){
   const h=await api("getRekap",{periode_id:pe}); if(page!="dash")return;
   const b=h.belum_dinilai.length,p=per();
   view(`<div class="card hero"><div><div>Nilai total${b?" (sementara)":""}</div><div class="v">${f(h.total)}</div><div>Tingkat ${h.level}</div></div><div class="scale">${L.map(x=>`<div class="${x==h.level?"on":""}">${x}</div>`).join("")}</div></div>
+  ${quickMenu()}
   ${b?`<div class="card"><b>${b} nilai belum diisi</b> dan masih dihitung 0.<details><summary>Lihat daftar</summary><p>${h.belum_dinilai.map(esc).join(", ")}</p></details></div>`:""}
-  <div class="grid">${h.indikator.map(d=>`<div class="card ind"><div class="nm">${d.kode}. ${esc(d.nama)}</div><div class="v">${f(d.nilai)}</div>${badge(d.level)}</div>`).join("")}</div>
+  <div class="sec">Indikator</div><div class="grid car">${h.indikator.map(d=>`<div class="card ind"><div class="nm">${d.kode}. ${esc(d.nama)}</div><div class="v">${f(d.nilai)}</div>${badge(d.level)}</div>`).join("")}</div>
   <div class="sec">Capaian parameter</div><div class="card tw"><table><thead><tr><th>Kode</th><th>Parameter</th><th class="n">Bobot</th><th class="n">Nilai</th><th style="width:22%">Keterpenuhan</th></tr></thead><tbody>${h.parameter.map(x=>{const q=x.nilai/x.bobot*100;return `<tr><td>${esc(x.kode)}</td><td>${esc(x.nama)}</td><td class="n">${x.bobot.toFixed(2)}</td><td class="n">${f(x.nilai)}</td><td>${q.toFixed(0)}%<div class="bar"><i style="width:${q}%"></i></div></td></tr>`}).join("")}</tbody></table></div>
   <div class="row">${p.status=="terbuka"&&has("approver")?`<button class="btn" id="ap" ${b?"disabled":""}>Setujui dan kunci periode</button>${b?'<span class="sub">Aktif setelah semua nilai terisi</span>':""}`:""}${p.status=="terkunci"&&isAdmin()?'<button class="btn o" id="ro">Buka kembali periode</button>':""}</div>`);
   const act=(id,a,q)=>{const x=$(id);if(x)x.onclick=run(async()=>{if(!confirm(q))return;await api(a,{periode_id:pe});await muat();go("dash")})};
@@ -802,8 +861,9 @@ const voBtn=()=>`<button type="button" class="vo" title="Pilih dengan suara: seb
 initSuara();
 
 /* ===================== VERSI, PASANG APLIKASI, STATUS OFFLINE ===================== */
-const VERSI="1.10.0";
+const VERSI="2.0.0";
 const RIWAYAT=[
+ ["2.0.0","19 Des 2026",["Tampilan baru bergaya aplikasi HP: header gradasi, menu cepat berikon, tab navigasi di bawah, kartu indikator bisa digeser","Menu lengkap (lembar bawah) berisi semua halaman, Ganti akun, Keluar, Versi, dan Pasang aplikasi","Tampilan kuesioner responden dan halaman login dipercantik"]],
  ["1.10.0","19 Des 2026",["Tombol Ganti akun dan Keluar di bagian bawah sidebar","Perubahan offline ditandai pemiliknya sehingga tidak tercampur saat ganti akun"]],
  ["1.9.0","19 Des 2026",["Simpan otomatis: nilai, catatan, program perbaikan, dan data laporan tersimpan sendiri saat diisi atau diubah (tombol Simpan dihapus)"]],
  ["1.8.0","19 Des 2026",["Versi aplikasi dan riwayat perubahan ditampilkan","Bisa dipasang di HP Android dan iPhone (tombol Pasang aplikasi)","Mode offline otomatis: aplikasi dan kuesioner dibuka langsung dari perangkat, tanpa menunggu internet","Login bertahan di perangkat sehingga penilai bisa lanjut bekerja saat offline"]],
@@ -816,10 +876,11 @@ const RIWAYAT=[
  ["1.1.0","18 Des 2026",["Menu Laporan: cover, lembar pengesahan, tim penilai, unduh Word"]],
  ["1.0.0","",["Versi awal: penilaian 24 parameter, rekapitulasi, program perbaikan, multi perusahaan dan jobsite"]]
 ];
-function dlg(html){
+function dlg(html,o={}){
   let d=$("dlg");if(!d){d=document.createElement("div");d.id="dlg";document.body.appendChild(d)}
-  d.innerHTML=`<div class="dbox" role="dialog" aria-modal="true">${html}<div class="row" style="margin-top:14px"><button class="btn" id="dx2">Tutup</button></div></div>`;
-  d.hidden=false;$("dx2").onclick=()=>d.hidden=true;d.onclick=e=>{if(e.target==d)d.hidden=true};
+  d.className=o.sheet?"sheet":"";
+  d.innerHTML=`<div class="dbox" role="dialog" aria-modal="true">${html}${o.sheet?"":'<div class="row" style="margin-top:14px"><button class="btn" id="dx2">Tutup</button></div>'}</div>`;
+  d.hidden=false;if($("dx2"))$("dx2").onclick=()=>d.hidden=true;d.onclick=e=>{if(e.target==d)d.hidden=true};
 }
 async function statusOffline(){
   const ok=[],no=[];
@@ -886,6 +947,48 @@ async function logoutKlik(ganti){
 }
 $("keluarBtn").onclick=run(()=>logoutKlik(false));
 $("gantiAkun").onclick=run(()=>logoutKlik(true));
+/* ===================== IKON, TAB BAWAH, MENU ===================== */
+const ICON={
+ dash:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+ form:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 14l2 2 4-4"/>',
+ rekap:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+ prog:'<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
+ ks:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+ lap:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+ site:'<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>',
+ users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18 20c0-2.3-.9-4.2-2.5-5.2"/>',
+ akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+ keluar:'<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4M20 12H9"/>',
+ ganti:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+ pasang:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',
+ menu:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'
+};
+const ic=(n,s)=>`<svg viewBox="0 0 24 24" width="${s||22}" height="${s||22}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]||""}</svg>`;
+const TABS=[["dash","Beranda"],["form","Penilaian"],["rekap","Rekap"],["lap","Laporan"],["menu","Menu"]];
+const MENU_PAGES=["site","prog","ks","users","akun"];
+function drawTabs(p){
+  $("tabbar").innerHTML=TABS.map(([k,n])=>`<button data-bp="${k}" class="${k==p||(k=="menu"&&MENU_PAGES.includes(p))?"on":""}"><span class="ti">${ic(k)}</span>${n}</button>`).join("");
+}
+$("tabbar").onclick=e=>{const b=e.target.closest("[data-bp]");if(!b)return;if(b.dataset.bp=="menu")bukaMenu();else if(lepas())go(b.dataset.bp)};
+const QM=[["form","Penilaian"],["rekap","Rekap"],["prog","Program"],["ks","Kuesioner"],["lap","Laporan"],["site","Jobsite"],["akun","Akun"],["versi","Versi"]];
+const quickMenu=()=>`<div class="sec" style="margin-top:6px">Menu cepat</div><div class="qm">${QM.map(([k,n],i)=>`<button type="button" class="qt c${i%4}" data-qm="${k}"><span class="qi">${ic(k=="versi"?"info":k)}</span>${n}</button>`).join("")}</div>`;
+function bukaMenu(){
+  const pg=PAGES.filter(x=>MENU_PAGES.includes(x[0])&&(x[0]!="users"||su()||me.akses.some(a=>a.peran=="admin")));
+  const tile=(k,n,ico,c)=>`<button type="button" class="mt" data-mn="${k}"><span class="qi ${c}" style="width:50px;height:50px">${ic(ico,24)}</span>${n}</button>`;
+  dlg(`<div class="grab"></div><div class="sub" style="margin-bottom:10px">${esc(me?.nama||"")} · ${esc(me?.username||"")}</div>
+  <div class="mg">${pg.map((x,i)=>tile(x[0],x[1].replace("Perusahaan & ",""),x[0],"c"+(i%4))).join("")}</div>
+  <div class="sec" style="font-size:13px">Akun dan aplikasi</div>
+  <div class="mg">${tile("ganti","Ganti akun","ganti","c1")}${tile("keluar","Keluar","keluar","c0")}${tile("versi","Versi","info","c2")}${standalone()?"":tile("pasang","Pasang aplikasi","pasang","c3")}</div>`,{sheet:true});
+}
+document.addEventListener("click",e=>{
+  const q=e.target.closest("[data-qm]");
+  if(q){q.dataset.qm=="versi"?bukaVersi():(lepas()&&go(q.dataset.qm));return}
+  const m=e.target.closest("[data-mn]");
+  if(m){const k=m.dataset.mn,d=$("dlg");if(d)d.hidden=true;
+    if(k=="ganti")run(()=>logoutKlik(true))();else if(k=="keluar")run(()=>logoutKlik(false))();else if(k=="versi")bukaVersi();else if(k=="pasang")pasang();else if(lepas())go(k)}
+});
+
 function val(k,m,field){const key=k+"|"+m;return (dirty[key]||nilai[key]||{})[field]??""}
 function set(k,m,field,v){
   const key=k+"|"+m;
